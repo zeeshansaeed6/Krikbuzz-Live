@@ -18,5 +18,16 @@ export function createVoice({ apiKey = config.elevenKey, voiceId = config.eleven
       if (!res.ok) throw new Error(`Voice HTTP ${res.status}`);
       return Buffer.from(await res.arrayBuffer());
     },
+
+    // Speech to text for the mobile app (the browser uses its own recogniser). Returns the spoken words.
+    async transcribe(audio, contentType = 'audio/mp4') {
+      if (!apiKey) throw new Error('Voice not configured');
+      const form = new FormData();
+      form.append('model_id', 'scribe_v1');
+      form.append('file', new Blob([audio], { type: contentType }), 'question');
+      const res = await fetchImpl('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': apiKey }, body: form, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(`Transcribe HTTP ${res.status}`);
+      return String((await res.json()).text || '').trim();
+    },
   };
 }
