@@ -1,21 +1,21 @@
 import { FlatList, ScrollView, Text, View } from 'react-native';
 import { BallMark, Card, Chip, H2, TeamCrest, num } from '../components';
 import { ballKind, ballSentence } from '../format';
-import { useTheme } from '../theme';
+import { fonts, useTheme } from '../theme';
 
 function TeamRow({ team, index, inn, batting }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: batting ? 1 : 0.8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: batting ? 1 : 0.8, borderTopWidth: 3, borderTopColor: batting ? (index === 0 ? t.teamA : t.teamB) : 'transparent', paddingTop: 8 }}>
       <TeamCrest team={team} index={index} size={batting ? 44 : 36} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>
-          {team.name}{batting ? '  ' : ''}{batting && <Text style={{ color: t.field, fontSize: 11 }}>BATTING</Text>}
+          {team.name}{batting ? '  ' : ''}{batting && <Text style={{ color: t.field, fontSize: 11, fontWeight: '700' }}>BATTING</Text>}
         </Text>
         {inn && <Text style={[num, { color: t.ink3, fontSize: 13 }]}>{inn.overs} overs</Text>}
       </View>
       {inn ? (
-        <Text style={[num, { color: batting ? t.ink : t.ink2, fontWeight: '800', fontSize: batting ? 40 : 24, letterSpacing: -1 }]}>
+        <Text style={[{ color: batting ? t.ink : t.ink2, fontFamily: fonts.display, fontSize: batting ? 56 : 32, lineHeight: batting ? 58 : 34 }]}>
           {inn.runs}<Text style={{ color: t.ink3 }}>/</Text>{inn.wickets}
         </Text>
       ) : <Text style={{ color: t.ink3 }}>Yet to bat</Text>}
@@ -37,23 +37,23 @@ function Scoreboard({ snap, info }) {
   const pct = chase ? Math.min(1, inn.runs / snap.target) : Math.min(1, inn.legalBalls / total);
 
   return (
-    <Card style={{ overflow: 'hidden' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.rule, backgroundColor: t.fieldTint }}>
+    <Card>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.rule }}>
         <Text style={{ color: t.ink3, fontSize: 13 }}>{info.title}</Text>
         {done ? <Text style={{ color: t.ink2, fontWeight: '600', fontSize: 13 }}>Match complete</Text>
-          : <View style={{ backgroundColor: t.leather, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>LIVE</Text></View>}
+          : <View style={{ backgroundColor: t.leather, borderRadius: 0, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 12, letterSpacing: 1 }}>LIVE</Text></View>}
       </View>
       <View style={{ padding: 16, gap: 12 }}>
         {info.teams.map((team, i) => <TeamRow key={team.short} team={team} index={i} inn={snap.innings[i]} batting={i === idx && !done} />)}
       </View>
       <View style={{ borderTopWidth: 1, borderColor: t.rule, padding: 16 }}>
-        <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>
+        <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 24, letterSpacing: 0.3 }}>
           {done ? snap.result : chase ? `Need ${chase.need} from ${chase.ballsLeft} ball${chase.ballsLeft === 1 ? '' : 's'}` : snap.target ? `Target ${snap.target}` : 'First innings'}
         </Text>
         {!done && (
           <>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: t.rule, marginTop: 8, overflow: 'hidden' }}>
-              <View style={{ height: 8, width: `${pct * 100}%`, backgroundColor: chase ? t.teamB : t.teamA, borderRadius: 4 }} />
+            <View style={{ height: 6, backgroundColor: t.rule, marginTop: 8, overflow: 'hidden' }}>
+              <View style={{ height: 6, width: `${pct * 100}%`, backgroundColor: chase ? t.teamB : t.teamA }} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
               {chase && <Chip label="Target" value={snap.target} />}

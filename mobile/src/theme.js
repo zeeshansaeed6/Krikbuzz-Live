@@ -1,14 +1,18 @@
 import { useColorScheme } from 'react-native';
 
+// Same analysis-graphics palette as the web client (client/src/index.css).
 const light = {
-  dark: false, ground: '#f4f0e6', paper: '#fffdf8', ink: '#1b1a16', ink2: '#4a463d', ink3: '#6a6457',
-  rule: '#ded7c6', field: '#17553a', fieldTint: '#e5efe6', leather: '#b3262c', leatherTint: '#fae9e6',
-  teamA: '#1d3a5f', teamB: '#b4690e', onField: '#ffffff',
+  dark: false, ground: '#eef2ec', paper: '#fbfcf9', ink: '#101a15', ink2: '#36443b', ink3: '#566359',
+  rule: '#d6ddd3', ruleStrong: '#aab6aa', field: '#0b7a6e', fieldTint: '#dcefe9', leather: '#c62828', leatherTint: '#fbe4e2',
+  leatherInk: '#c62828', teamA: '#1b64c4', teamB: '#b86a00', crestA: '#1b64c4', crestB: '#8f5400', onField: '#ffffff',
 };
 const dark = {
-  dark: true, ground: '#0b120e', paper: '#131c16', ink: '#f1eee4', ink2: '#c4c0b2', ink3: '#97937f',
-  rule: '#243029', field: '#2f8b5b', fieldTint: '#1a2d22', leather: '#d4474d', leatherTint: '#3a1d20',
-  teamA: '#5b94d1', teamB: '#d28a22', onField: '#ffffff',
+  dark: true, ground: '#0a110e', paper: '#101a15', ink: '#e9efe9', ink2: '#bcc8bf', ink3: '#8b9a8f',
+  rule: '#1f2d26', ruleStrong: '#34463c', field: '#2fc4ae', fieldTint: '#12302a', leather: '#d9363a', leatherTint: '#3a1d1c',
+  leatherInk: '#ff7b78', teamA: '#59a8ff', teamB: '#f5a524', crestA: '#1b64c4', crestB: '#8f5400', onField: '#04211b',
 };
+
+// Families loaded in App.js. React Native picks a font by family name, not weight.
+export const fonts = { display: 'BigShouldersDisplay_800ExtraBold', sans: 'SchibstedGrotesk_500Medium', sansBold: 'SchibstedGrotesk_700Bold' };
 
 export const useTheme = () => (useColorScheme() === 'dark' ? dark : light);
