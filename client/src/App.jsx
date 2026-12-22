@@ -14,6 +14,7 @@ import { PredictTab } from './components/PredictTab.jsx';
 import { ChatTab } from './components/ChatTab.jsx';
 import { AlertsToggle } from './components/AlertsToggle.jsx';
 import { ThemeToggle } from './components/ThemeToggle.jsx';
+import { GravityText } from './components/GravityText.jsx';
 import { AskTab } from './components/AskTab.jsx';
 import { BottomNav, PanelTabs } from './components/Tabs.jsx';
 
@@ -41,7 +42,7 @@ export function App() {
               <circle cx="16" cy="16" r="14" fill="var(--color-leather)" />
               <path d="M6 9c5 3 5 11 0 14M26 9c-5 3-5 11 0 14" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.2 2.4" />
             </svg>
-            <span>Krikbuzz <span className="font-semibold text-field">Live</span></span>
+            <span><GravityText text="Krikbuzz" /> <GravityText text="Live" className="font-semibold text-field" /></span>
           </h1>
           <div className="flex items-start gap-3 pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
