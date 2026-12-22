@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMatch } from './hooks/useMatch.js';
 import { useAuth } from './hooks/useAuth.jsx';
 import { BallFeed, BallFeedSkeleton } from './components/BallFeed.jsx';
@@ -24,6 +24,13 @@ export function App() {
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('live');
   const [loginOpen, setLoginOpen] = useState(false);
+  // On a phone the other tabs hide the scoreboard, so start each one at the top.
+  const firstTab = useRef(true);
+  useEffect(() => {
+    if (firstTab.current) { firstTab.current = false; return; }
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    window.scrollTo(0, 0);
+  }, [tab]);
   const loading = !match && status !== 'error';
   const live = match?.innings.at(-1);
   useEffect(() => { if (user) setLoginOpen(false); }, [user]);
@@ -61,7 +68,7 @@ export function App() {
         </div>
       </header>
 
-      <div className="mx-auto mt-4 max-w-7xl px-4">
+      <div className={`mx-auto mt-4 max-w-7xl px-4 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
         {loading ? <MatchHeroSkeleton /> : match && info && <MatchHero info={info} match={match} user={user} onLogin={() => setLoginOpen(true)} />}
       </div>
       <AuthDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
