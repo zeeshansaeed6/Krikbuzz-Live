@@ -7,7 +7,7 @@ let t, fanToken, adminToken;
 before(async () => {
   t = await startTestServer();
   await seedAdmin({ adminEmail: 'boss@example.com', adminPassword: 'adminpass1' });
-  fanToken = (await t.call('POST', '/api/auth/signup', { email: 'f@x.com', password: 'secret1', name: 'Fan' })).body.token;
+  fanToken = (await t.call('POST', '/api/auth/signup', { email: 'f@x.com', password: 'secret123', name: 'Fan' })).body.token;
   adminToken = (await t.call('POST', '/api/auth/login', { email: 'boss@example.com', password: 'adminpass1' })).body.token;
 });
 after(() => t.stop());

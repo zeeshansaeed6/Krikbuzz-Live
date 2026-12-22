@@ -9,16 +9,20 @@ import { createModerator } from './services/moderation.js';
 import { matchesRouter } from './routes/matches.js';
 import { createVoice } from './services/voice.js';
 import { voiceRouter } from './routes/voice.js';
+import { originGuard, securityHeaders } from './middleware/security.js';
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
-export function createApp({ simulator, hub, llm, chatLimit, askLimit, push = createPush(), voice = createVoice(), voiceLimit }) {
+export function createApp({ simulator, hub, llm, chatLimit, askLimit, authLimit, push = createPush(), voice = createVoice(), voiceLimit }) {
   const app = express();
+  app.set('trust proxy', 1); // one proxy (Render) in front, so req.ip is the visitor and rate limits are per visitor
+  app.use(securityHeaders(clientDist));
+  app.use('/api', originGuard);
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   // Lets a load-testing client work out its clock offset from the server's.
   app.get('/api/time', (_req, res) => res.json({ now: Date.now() }));
-  app.use('/api/auth', authRouter);
+  app.use('/api/auth', authRouter({ rateLimit: authLimit }));
   app.use('/api/push', pushRouter({ push }));
   app.use('/api/voice', voiceRouter({ voice, rateLimit: voiceLimit }));
   app.use('/api/matches', matchesRouter({ simulator, hub, moderate: createModerator({ llm }), chatLimit, llm, askLimit }));
@@ -32,7 +36,8 @@ export function createApp({ simulator, hub, llm, chatLimit, askLimit, push = cre
   }
   // Express 5 forwards async errors here, so unexpected failures return JSON, not a hang.
   app.use((err, _req, res, _next) => {
-    console.error(err);
+    // Name, code and the top frames only: Mongo error messages can hold the values that were submitted.
+    console.error('unhandled:', err.name, err.code ?? '', String(err.stack || '').split('\n').slice(1, 4).join(' | '));
     res.status(500).json({ error: 'Something went wrong' });
   });
   return app;

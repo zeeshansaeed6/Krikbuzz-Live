@@ -8,14 +8,14 @@ import { Leaderboard } from './Leaderboard.jsx';
 const BUCKETS = ['0-5', '6-10', '11+'];
 
 export function PredictTab({ matchId = 'demo', balls, events }) {
-  const { token, user } = useAuth();
+  const { user } = useAuth();
   const [mine, setMine] = useState(null);
   const [board, setBoard] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const last = balls[balls.length - 1];
 
-  const loadMine = useCallback(() => token && api(`/matches/${matchId}/predictions/mine`, { token }).then(setMine).catch((e) => setError(e.message)), [token, matchId]);
+  const loadMine = useCallback(() => user && api(`/matches/${matchId}/predictions/mine`).then(setMine).catch((e) => setError(e.message)), [user, matchId]);
   const loadBoard = useCallback(() => api(`/matches/${matchId}/leaderboard`).then((d) => setBoard(d.leaderboard)).catch(() => setBoard([])), [matchId]);
 
   useEffect(() => { loadBoard(); }, [loadBoard]);
@@ -29,7 +29,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
     setBusy(true);
     setError('');
     try {
-      await api(`/matches/${matchId}/predictions`, { method: 'POST', token, body: { innings: mine.next.innings, over: mine.next.over, bucket } });
+      await api(`/matches/${matchId}/predictions`, { method: 'POST', body: { innings: mine.next.innings, over: mine.next.over, bucket } });
       await loadMine();
     } catch (e) {
       setError(e.message);
@@ -46,7 +46,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
 
   return (
     <div className="space-y-3">
-      {!token ? (
+      {!user ? (
         <AuthForm reason="You need an account to predict and to see your points." />
       ) : (
         <section aria-label="Predict the next over" className="panel p-4">
@@ -90,7 +90,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
         </section>
       )}
 
-      {token && mine?.predictions.length > 0 && (
+      {user && mine?.predictions.length > 0 && (
         <section aria-label="Your predictions" className="panel">
           <h2 className="border-b border-rule px-4 py-2.5 text-[21px] font-bold leading-tight">Your predictions</h2>
           <ul>

@@ -8,7 +8,7 @@ let t, tokens = {};
 before(async () => {
   t = await startTestServer();
   for (const n of ['amy', 'ben', 'cal']) {
-    tokens[n] = (await t.call('POST', '/api/auth/signup', { email: `${n}@x.com`, password: 'secret1', name: n })).body.token;
+    tokens[n] = (await t.call('POST', '/api/auth/signup', { email: `${n}@x.com`, password: 'secret123', name: n })).body.token;
   }
 });
 after(() => t.stop());
