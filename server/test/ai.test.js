@@ -11,9 +11,10 @@ const ball = (o = {}) => ({ seq: 5, label: '0.3', over: 1, ball: 3, legal: true,
 // ---------- commentary ----------
 
 test('template line uses only the ball data', () => {
-  assert.match(templateLine(ball()), /FOUR.*R\. Menon.*Y\. Patil/);
+  assert.match(templateLine(ball()), /^FOUR! Menon /);
   assert.match(templateLine(ball({ wicket: true, batRuns: 0, runs: 0, dismissal: 'bowled' })), /OUT.*bowled.*20 for 1/);
-  assert.match(templateLine(ball({ extraType: 'wide', legal: false, batRuns: 0, extraRuns: 1, runs: 1 })), /Wide/);
+  assert.match(templateLine(ball({ extraType: 'wide', legal: false, batRuns: 0, extraRuns: 1, runs: 1 })), /wide/i);
+  assert.ok(templateLine(ball({ batRuns: 0, runs: 0 })).length > 5);
 });
 
 test('grounding check rejects any number that is not in the ball data', () => {

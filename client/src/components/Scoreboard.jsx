@@ -38,10 +38,14 @@ export function Scoreboard({ info, match }) {
     <section aria-label="Scoreboard" className="panel">
       <div className="flex items-center justify-between px-4 pt-3 text-[13px] text-ink-3">
         <span>{info.title}</span>
-        <span className="inline-flex items-center gap-1.5 font-semibold text-leather">
-          <span className="live-dot h-1.5 w-1.5 rounded-full bg-leather" aria-hidden="true" />
-          Live
-        </span>
+        {match.result ? (
+          <span className="font-semibold text-ink-2">Match complete</span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-leather">
+            <span className="live-dot h-1.5 w-1.5 rounded-full bg-leather" aria-hidden="true" />
+            Live
+          </span>
+        )}
       </div>
 
       <div className="flex items-end justify-between gap-4 px-4 pb-3 pt-1.5">
@@ -62,7 +66,13 @@ export function Scoreboard({ info, match }) {
         </dl>
       </div>
 
-      <p className="border-t border-rule px-4 py-2 text-[14px] text-ink-2" aria-live="polite">{statusLine(match)}</p>
+      <div className="border-t border-rule px-4 py-2 text-[14px] text-ink-2" aria-live="polite">
+        {idx === 1 && (
+          <p className="num text-ink-3">{info.teams[0].name} {match.innings[0].runs}/{match.innings[0].wickets} ({match.innings[0].overs} overs)</p>
+        )}
+        <p>{statusLine(match)}</p>
+        {match.result && <p className="text-ink-3">The next match starts in a moment.</p>}
+      </div>
 
       <div className="flex items-center gap-2 overflow-x-auto border-t border-rule px-4 py-2.5" aria-label="This over">
         <span className="shrink-0 pr-1 text-[13px] text-ink-3">Over {lastBall.over}</span>

@@ -43,7 +43,7 @@ export function BallFeed({ balls, teams }) {
             </header>
             <ol>
               {g.balls.map((b) => (
-                <li key={b.seq} className={`flex items-start gap-3 border-t border-rule px-4 py-2.5 first:border-0 ${b.seq === newest ? 'settle' : ''}`}>
+                <li key={b.seq} className={`flex items-start gap-3 border-t border-rule px-4 py-2.5 first:border-0 ${b.wicket ? 'bg-leather-tint' : ''} ${b.seq === newest ? 'settle' : ''}`}>
                   <span className="num w-8 shrink-0 pt-1 text-[13px] text-ink-3">{b.label}</span>
                   <BallMark ball={b} />
                   <div className="min-w-0 flex-1">

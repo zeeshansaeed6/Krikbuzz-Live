@@ -39,6 +39,8 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
   }
 
   const next = mine?.next;
+  // Legal balls left before the next over begins, when the open over is in the same innings.
+  const ballsLeft = last && next && next.innings === last.innings && !last.inningsEnd ? (6 - (last.totalLegalBalls % 6)) % 6 : null;
   const already = next && mine.predictions.find((p) => p.innings === next.innings && p.over === next.over && p.loop === next.loop);
 
   return (
@@ -57,6 +59,11 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
               <p className="mt-0.5 text-[14px] text-ink-3">
                 Innings {next.innings}, over {next.over}. {already ? `You picked ${already.bucket}.` : 'Closes when its first ball is bowled.'}
               </p>
+              {ballsLeft !== null && !already && (
+                <p className="mt-0.5 text-[13px] font-medium text-field">
+                  {ballsLeft === 0 ? 'The next ball starts this over.' : `${ballsLeft} ball${ballsLeft === 1 ? '' : 's'} left in the current over.`}
+                </p>
+              )}
               <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Runs in the over">
                 {BUCKETS.map((b) => {
                   const chosen = already?.bucket === b;

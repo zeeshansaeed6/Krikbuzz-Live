@@ -4,6 +4,7 @@ import { useAuth } from './hooks/useAuth.jsx';
 import { Scoreboard, ScoreboardSkeleton } from './components/Scoreboard.jsx';
 import { BallFeed, BallFeedSkeleton } from './components/BallFeed.jsx';
 import { PlayerTables } from './components/PlayerTables.jsx';
+import { OverChart } from './components/OverChart.jsx';
 import { InningsSummaries } from './components/InningsSummaries.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
 import { PredictTab } from './components/PredictTab.jsx';
@@ -48,6 +49,7 @@ export function App() {
             {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
           </div>
           {live && <PlayerTables innings={live} currentBowler={currentBowler} />}
+          {match && info && match.inningsBalls.length > 0 && <OverChart match={match} info={info} />}
           <InningsSummaries summaries={summaries} teams={info?.teams} />
           <h2 className="pt-1 text-[16px] font-semibold">Ball by ball</h2>
           {loading ? <BallFeedSkeleton /> : <BallFeed balls={balls} teams={info.teams} />}
