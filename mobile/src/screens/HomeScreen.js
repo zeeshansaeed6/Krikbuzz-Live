@@ -48,7 +48,7 @@ export function HomeScreen({ snap, info, user, onGuest, onLogin, onPredict, onTa
       </View>
 
       <View style={{ marginTop: 32 }}>
-        {[['live', 'Live match', 'Ball by ball, key moments and runs by over'], ['predict', 'Predict', 'Call the runs in each over and climb the leaderboard'], ['ask', 'Ask', 'Any question about the match or the game'], ['motion', 'Motion', 'Ten small interactions to try']].map(([key, name, line]) => (
+        {[['live', 'Live match', 'Ball by ball, key moments and runs by over'], ['predict', 'Predict', 'Call the runs in each over and climb the leaderboard'], ['ask', 'Ask', 'Any question about the match or the game']].map(([key, name, line]) => (
           <Pressable key={key} onPress={() => onTab(key)} accessibilityRole="button" accessibilityLabel={`${name}. ${line}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: t.ruleStrong, paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 1 }}>
               <Text style={[display, { fontSize: 24 }]}>{name}</Text>
