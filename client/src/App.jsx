@@ -4,6 +4,9 @@ import { useAuth } from './hooks/useAuth.jsx';
 import { Scoreboard, ScoreboardSkeleton } from './components/Scoreboard.jsx';
 import { BallFeed, BallFeedSkeleton } from './components/BallFeed.jsx';
 import { PlayerTables } from './components/PlayerTables.jsx';
+import { KeyMoments } from './components/KeyMoments.jsx';
+import { Performers } from './components/Performers.jsx';
+import { TeamCrest } from './components/TeamCrest.jsx';
 import { OverChart } from './components/OverChart.jsx';
 import { InningsSummaries } from './components/InningsSummaries.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
@@ -29,9 +32,25 @@ export function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-field focus:px-3 focus:py-2 focus:text-white">Skip to the match</a>
       <ConnectionBanner status={status} error={error} onRetry={reload} />
 
-      <header className="border-b border-rule bg-paper">
+      <header className="sticky top-0 z-20 border-b border-rule bg-paper/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <h1 className="text-[20px] font-bold tracking-[-0.02em]">Krikbuzz <span className="font-medium text-field">Live</span></h1>
+          <h1 className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.02em]">
+            <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
+              <circle cx="16" cy="16" r="14" fill="var(--color-leather)" />
+              <path d="M6 9c5 3 5 11 0 14M26 9c-5 3-5 11 0 14" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.2 2.4" />
+            </svg>
+            <span>Krikbuzz <span className="font-medium text-field">Live</span></span>
+          </h1>
+          {match && info && match.innings.length > 0 && (
+            <p className="num hidden items-center gap-2 text-[14px] font-semibold sm:flex" aria-hidden="true">
+              {match.innings.map((inn, i) => (
+                <span key={i} className="flex items-center gap-1.5">
+                  {i > 0 && <span className="text-ink-3">v</span>}
+                  <TeamCrest team={info.teams[i]} index={i} size="sm" />{inn.runs}/{inn.wickets}
+                </span>
+              ))}
+            </p>
+          )}
           <div className="flex items-start gap-3 pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
             <ThemeToggle />
@@ -45,11 +64,11 @@ export function App() {
         </div>
       </header>
 
-      <div className="mx-auto mt-4 grid max-w-6xl gap-6 px-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mx-auto mt-4 grid max-w-6xl gap-6 px-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px]">
         <main id="main" tabIndex={-1} className={`space-y-4 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
-          <div className="sticky top-0 z-10 -mx-4 bg-ground px-4 pb-2 pt-2">
-            {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
-          </div>
+          {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
+          {match && info && <Performers match={match} info={info} />}
+          <KeyMoments balls={balls} />
           {live && <PlayerTables innings={live} currentBowler={currentBowler} captains={info?.teams.map((t) => t.captain) ?? []} />}
           {match && info && match.inningsBalls.length > 0 && <OverChart match={match} info={info} />}
           <InningsSummaries summaries={summaries} teams={info?.teams} />
