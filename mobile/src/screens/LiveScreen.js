@@ -4,6 +4,7 @@ import { BallMark, Card, Chip, H2, TeamCrest, num } from '../components';
 import { ballKind, ballSentence } from '../format';
 import { fonts, useTheme } from '../theme';
 import { ChatView } from './ChatView';
+import { SummaryCard } from './SummaryCard';
 import { ScorecardView } from './ScorecardView';
 
 function TeamRow({ team, index, inn, batting }) {
@@ -166,6 +167,7 @@ function LiveFeed({ snap, info, onRefresh }) {
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
       ListHeaderComponent={
         <View>
+          {snap.result && <SummaryCard snap={snap} info={info} />}
           <Scoreboard snap={snap} info={info} />
           <Performers snap={snap} info={info} />
           <RunsByOver snap={snap} info={info} />
