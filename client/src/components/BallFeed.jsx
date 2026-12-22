@@ -35,7 +35,7 @@ export function BallFeed({ balls, teams }) {
         return (
           <section key={g.key} aria-label={`Over ${g.over}, innings ${g.innings}`} className="border-b border-rule last:border-0">
             <header className="flex items-center justify-between bg-ground px-4 py-1.5 text-[13px]">
-              <h3 className="font-semibold">Over {g.over}</h3>
+              <h3 className="text-[18px] font-bold">Over {g.over}</h3>
               <p className="num text-ink-2">
                 {runs} run{runs === 1 ? '' : 's'}{wickets > 0 && `, ${wickets} wicket${wickets === 1 ? '' : 's'}`}
                 <span className="ml-2 text-ink-3">{teams[g.innings - 1].short} {latest.totalRuns}/{latest.totalWickets}</span>
@@ -43,7 +43,7 @@ export function BallFeed({ balls, teams }) {
             </header>
             <ol>
               {g.balls.map((b) => (
-                <li key={b.seq} className={`flex items-start gap-3 border-t border-rule px-4 py-2.5 first:border-0 ${b.wicket ? 'bg-leather-tint' : ''} ${b.seq === newest ? 'settle' : ''}`}>
+                <li key={b.seq} className={`flex items-start gap-3 border-t border-rule px-4 py-2.5 first:border-0 ${b.wicket ? 'bg-leather-tint' : ''} ${b.seq === newest ? '' : ''}`}>
                   <span className="num w-8 shrink-0 pt-1 text-[13px] text-ink-3">{b.label}</span>
                   <BallMark ball={b} />
                   <div className="min-w-0 flex-1">

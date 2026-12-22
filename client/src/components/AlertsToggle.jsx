@@ -40,7 +40,7 @@ export function AlertsToggle() {
   return (
     <div className="text-right">
       <button onClick={toggle} aria-pressed={on}
-        className={`h-8 rounded-md border px-2.5 text-[13px] font-medium transition active:scale-95 ${on ? 'border-field bg-field-tint text-field' : 'border-rule-strong text-ink-2 hover:border-field'}`}>
+        className={`h-8 rounded-md border px-2.5 text-[13px] font-medium ${on ? 'border-field bg-field-tint text-field' : 'border-rule-strong text-ink-2 hover:border-field'}`}>
         {on ? 'Wicket alerts on' : 'Wicket alerts'}
       </button>
       {error && <p role="alert" className="mt-1 text-[12px] text-leather">{error}</p>}

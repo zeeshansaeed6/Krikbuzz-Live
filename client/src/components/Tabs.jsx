@@ -19,7 +19,7 @@ export function BottomNav({ tab, onChange }) {
             <button
               onClick={() => onChange(t.id)}
               aria-current={tab === t.id ? 'page' : undefined}
-              className={`flex w-full flex-col items-center gap-0.5 border-t-2 py-2 text-[12px] font-medium transition active:scale-95 ${tab === t.id ? 'border-field text-field' : 'border-transparent text-ink-3'}`}
+              className={`flex w-full flex-col items-center gap-0.5 border-t-2 py-2 text-[12px] font-medium ${tab === t.id ? 'border-field text-field' : 'border-transparent text-ink-3'}`}
             >
               {t.icon}
               {t.label}
@@ -40,7 +40,7 @@ export function PanelTabs({ tab, onChange }) {
           role="tab"
           aria-selected={tab === t.id}
           onClick={() => onChange(t.id)}
-          className={`-mb-px border-b-2 px-4 py-2 text-[14px] font-semibold transition ${tab === t.id ? 'border-field text-field' : 'border-transparent text-ink-3 hover:text-ink'}`}
+          className={`-mb-px border-b-2 px-4 py-2 text-[14px] font-semibold ${tab === t.id ? 'border-field text-field' : 'border-transparent text-ink-3 hover:text-ink'}`}
         >
           {t.label}
         </button>

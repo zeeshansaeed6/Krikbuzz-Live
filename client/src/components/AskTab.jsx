@@ -80,7 +80,7 @@ export function AskTab({ matchId = 'demo' }) {
             <p className="text-[14px] text-ink-3">Answers come from the balls recorded in this match.</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
-                <li key={s}><button onClick={() => ask(s)} className="rounded-md border border-rule-strong px-3 py-1.5 text-[14px] transition hover:border-field hover:text-field active:scale-95">{s}</button></li>
+                <li key={s}><button onClick={() => ask(s)} className="rounded-md border border-rule-strong px-3 py-1.5 text-[14px] hover:border-field hover:text-field">{s}</button></li>
               ))}
             </ul>
           </div>
@@ -107,7 +107,7 @@ export function AskTab({ matchId = 'demo' }) {
         <input id="ask-q" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} autoComplete="off" placeholder="Ask a question" className={`${inputClass} min-w-0 flex-1`} />
         {Recognition && (
           <button type="button" onClick={listen} disabled={listening || busy} aria-pressed={listening} aria-label="Ask by voice"
-            className={`h-10 rounded-md border px-3 text-[14px] font-medium transition active:scale-95 disabled:opacity-60 ${listening ? 'border-leather text-leather' : 'border-rule-strong hover:border-field hover:text-field'}`}>
+            className={`h-10 rounded-md border px-3 text-[14px] font-medium disabled:opacity-60 ${listening ? 'border-leather text-leather' : 'border-rule-strong hover:border-field hover:text-field'}`}>
             {listening ? 'Listening' : 'Voice'}
           </button>
         )}

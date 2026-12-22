@@ -25,7 +25,7 @@ export function OverChart({ match, info }) {
   return (
     <section aria-label="Runs per over" className="panel px-4 py-3">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-[15px] font-semibold">Runs per over</h2>
+        <h2 className="text-[21px] font-bold leading-tight">Runs per over</h2>
         <p className="flex gap-3 text-[12px] text-ink-3">
           {series.map((_, i) => (
             <span key={i} className="inline-flex items-center gap-1.5">
