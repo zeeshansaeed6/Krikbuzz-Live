@@ -95,4 +95,4 @@ Set `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `GEMINI_API
 
 ## Mobile app
 
-The `mobile/` folder is an Expo app (Live, Predict and Ask) for the same match. See [mobile/README.md](mobile/README.md) to run it in Expo Go.
+The `mobile/` folder is an Expo app (Home, Live with scorecard and chat, Predict and Ask) for the same match. See [mobile/README.md](mobile/README.md) to run it in Expo Go.
