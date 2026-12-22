@@ -37,7 +37,6 @@ export function computeInnings(allBalls) {
     if (b.wicket && b.dismissal !== 'run out') bowl.wickets += 1;
   }
 
-  const last = balls[balls.length - 1];
   return {
     runs,
     wickets,
@@ -45,7 +44,6 @@ export function computeInnings(allBalls) {
     overs: oversText(legalBalls),
     runRate: runRate(runs, legalBalls),
     extras,
-    currentOver: last ? balls.filter((b) => b.over === last.over) : [],
     batters: [...batters.values()],
     bowlers: [...bowlers.values()].map((x) => ({ ...x, overs: oversText(x.legalBalls) })),
   };
@@ -69,4 +67,32 @@ export function matchResult(first, second, teams) {
   if (second.runs >= target) return `${teams[1].name} won by ${10 - second.wickets} wickets`;
   if (second.runs === first.runs) return 'Match tied';
   return `${teams[0].name} won by ${first.runs - second.runs} runs`;
+}
+
+// The balls of the over that was bowled last (what the scoreboard shows as "this over").
+export function currentOverBalls(inningsBalls) {
+  const last = inningsBalls[inningsBalls.length - 1];
+  return last ? inningsBalls.filter((b) => b.over === last.over) : [];
+}
+
+// Everything the scoreboard needs, worked out from the balls of ONE match run (one loop).
+// Used by the server snapshot and by the browser, so both always agree.
+export function deriveMatch(loopBalls, teams, oversPerInnings) {
+  const innings = [1, 2]
+    .map((n) => loopBalls.filter((b) => b.innings === n))
+    .filter((balls) => balls.length)
+    .map((balls) => ({ innings: balls[0].innings, ...computeInnings(balls), finished: balls[balls.length - 1].inningsEnd, balls }));
+  const [first, second] = innings;
+  const target = first?.finished ? first.runs + 1 : null;
+  const ballsLeft = second ? oversPerInnings * 6 - second.legalBalls : 0;
+  return {
+    current: innings.length ? innings[innings.length - 1].innings : null,
+    target,
+    chase: second && !second.finished && target
+      ? { need: target - second.runs, ballsLeft, requiredRate: runRate(target - second.runs, ballsLeft) }
+      : null,
+    result: second?.finished ? matchResult(first, second, teams) : null,
+    innings: innings.map(({ balls, ...stats }) => stats),
+    inningsBalls: innings.map((i) => i.balls),
+  };
 }
