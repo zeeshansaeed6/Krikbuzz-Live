@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { BallMark, Card, Chip, H2, TeamCrest, num } from '../components';
 import { ballKind, ballSentence } from '../format';
 import { fonts, useTheme } from '../theme';
+import { ChatView } from './ChatView';
 import { ScorecardView } from './ScorecardView';
 
 function TeamRow({ team, index, inn, batting }) {
@@ -187,7 +188,7 @@ function LiveFeed({ snap, info, onRefresh }) {
   );
 }
 
-const VIEWS = [['live', 'Live'], ['card', 'Scorecard']];
+const VIEWS = [['live', 'Live'], ['card', 'Scorecard'], ['chat', 'Chat']];
 
 // Segmented control above the match views, so the bottom tabs stay at four.
 function Segmented({ value, onChange }) {
@@ -203,7 +204,7 @@ function Segmented({ value, onChange }) {
   );
 }
 
-export function LiveScreen({ snap, info, onRefresh }) {
+export function LiveScreen({ snap, info, events, onRefresh }) {
   const [view, setView] = useState('live');
   if (!snap || !info) return <View style={{ padding: 16 }}><Card style={{ height: 220 }} /></View>;
   return (
@@ -211,6 +212,7 @@ export function LiveScreen({ snap, info, onRefresh }) {
       <Segmented value={view} onChange={setView} />
       {view === 'live' && <LiveFeed snap={snap} info={info} onRefresh={onRefresh} />}
       {view === 'card' && <ScorecardView snap={snap} info={info} />}
+      {view === 'chat' && <ChatView events={events} />}
     </View>
   );
 }
