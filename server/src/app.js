@@ -1,6 +1,11 @@
 import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { authRouter } from './routes/auth.js';
 import { matchesRouter } from './routes/matches.js';
+
+const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
 export function createApp({ simulator }) {
   const app = express();
@@ -10,6 +15,12 @@ export function createApp({ simulator }) {
   app.use('/api/matches', matchesRouter({ simulator }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // In production this same server also serves the built client, so there is one live link.
+  if (fs.existsSync(clientDist)) {
+    app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+    app.get('/{*splat}', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  }
   // Express 5 forwards async errors here, so unexpected failures return JSON, not a hang.
   app.use((err, _req, res, _next) => {
     console.error(err);

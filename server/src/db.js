@@ -6,6 +6,7 @@ export async function connectDb(uri) {
     await mongoose.connect(uri);
     return;
   }
+  if (process.env.NODE_ENV === 'production') throw new Error('MONGODB_URI is required in production');
   const { MongoMemoryServer } = await import('mongodb-memory-server');
   const mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri());
