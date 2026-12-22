@@ -88,7 +88,7 @@ export function AskTab({ matchId = 'demo' }) {
         <div className="flex items-center justify-between gap-3 px-4 pb-3 text-[13px] text-ink-3">
           {voiceError ? <p role="alert" className="text-leather">{voiceError}</p> : <span />}
           {'speechSynthesis' in window && (
-            <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} className="accent-[#1b5e3b]" /> Read answers aloud</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} className="accent-field" /> Read answers aloud</label>
           )}
         </div>
       )}

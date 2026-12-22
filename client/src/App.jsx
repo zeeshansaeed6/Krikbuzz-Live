@@ -10,6 +10,7 @@ import { ConnectionBanner } from './components/ConnectionBanner.jsx';
 import { PredictTab } from './components/PredictTab.jsx';
 import { ChatTab } from './components/ChatTab.jsx';
 import { AlertsToggle } from './components/AlertsToggle.jsx';
+import { ThemeToggle } from './components/ThemeToggle.jsx';
 import { AskTab } from './components/AskTab.jsx';
 import { BottomNav, PanelTabs } from './components/Tabs.jsx';
 
@@ -33,6 +34,7 @@ export function App() {
           <h1 className="text-[20px] font-bold tracking-[-0.02em]">Krikbuzz <span className="font-medium text-field">Live</span></h1>
           <div className="flex items-start gap-3 pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
+            <ThemeToggle />
             {user && (
               <p className="flex items-center gap-3 pt-1">
                 <span className="max-w-24 truncate">{user.name}</span>

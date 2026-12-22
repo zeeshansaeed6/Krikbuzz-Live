@@ -94,3 +94,11 @@ test('deriveMatch works out target, chase and result from balls', () => {
   assert.equal(done.result, 'B won by 10 wickets');
   assert.equal(currentOverBalls(first).length, 6);
 });
+
+import { partnership } from '../src/services/score.js';
+
+test('partnership counts runs and legal balls since the last wicket', () => {
+  const balls = [b({ runs: 4 }), b({ runs: 0, wicket: true }), b({ runs: 1 }), b({ runs: 1, legal: false }), b({ runs: 2 })];
+  assert.deepEqual(partnership(balls), { runs: 4, balls: 2 });
+  assert.deepEqual(partnership([]), { runs: 0, balls: 0 });
+});

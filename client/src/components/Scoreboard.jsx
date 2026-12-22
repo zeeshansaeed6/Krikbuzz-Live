@@ -1,4 +1,4 @@
-import { currentOverBalls } from '@shared/score.js';
+import { currentOverBalls, partnership } from '@shared/score.js';
 import { BallMark } from './BallMark.jsx';
 
 export function ScoreboardSkeleton() {
@@ -32,6 +32,7 @@ export function Scoreboard({ info, match }) {
   }
   const inn = match.innings[idx];
   const thisOver = currentOverBalls(match.inningsBalls[idx]);
+  const stand = partnership(match.inningsBalls[idx]);
   const lastBall = thisOver[thisOver.length - 1];
 
   return (
@@ -71,6 +72,7 @@ export function Scoreboard({ info, match }) {
           <p className="num text-ink-3">{info.teams[0].name} {match.innings[0].runs}/{match.innings[0].wickets} ({match.innings[0].overs} overs)</p>
         )}
         <p>{statusLine(match)}</p>
+        {!match.result && stand.balls > 0 && <p className="num text-ink-3">Partnership {stand.runs} ({stand.balls} ball{stand.balls === 1 ? '' : 's'})</p>}
         {match.result && <p className="text-ink-3">The next match starts in a moment.</p>}
       </div>
 
