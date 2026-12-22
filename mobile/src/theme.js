@@ -1,14 +1,14 @@
 import { useColorScheme } from 'react-native';
 
 const light = {
-  ground: '#f2f4f1', paper: '#ffffff', ink: '#17201b', ink2: '#445049', ink3: '#66746d',
-  rule: '#dde2dd', field: '#1b5e3b', fieldTint: '#e7f0ea', leather: '#b3262c', leatherTint: '#fbeaea',
-  teamA: '#1f5f8b', teamB: '#b4690e', onField: '#ffffff',
+  dark: false, ground: '#f4f0e6', paper: '#fffdf8', ink: '#1b1a16', ink2: '#4a463d', ink3: '#6a6457',
+  rule: '#ded7c6', field: '#17553a', fieldTint: '#e5efe6', leather: '#b3262c', leatherTint: '#fae9e6',
+  teamA: '#1d3a5f', teamB: '#b4690e', onField: '#ffffff',
 };
 const dark = {
-  ground: '#0e1411', paper: '#161e19', ink: '#e8eee9', ink2: '#b6c2ba', ink3: '#8b9a90',
-  rule: '#26322b', field: '#349160', fieldTint: '#1c3225', leather: '#d4474d', leatherTint: '#3a1d20',
-  teamA: '#3f8fc4', teamB: '#d28a22', onField: '#ffffff',
+  dark: true, ground: '#0b120e', paper: '#131c16', ink: '#f1eee4', ink2: '#c4c0b2', ink3: '#97937f',
+  rule: '#243029', field: '#2f8b5b', fieldTint: '#1a2d22', leather: '#d4474d', leatherTint: '#3a1d20',
+  teamA: '#5b94d1', teamB: '#d28a22', onField: '#ffffff',
 };
 
 export const useTheme = () => (useColorScheme() === 'dark' ? dark : light);
