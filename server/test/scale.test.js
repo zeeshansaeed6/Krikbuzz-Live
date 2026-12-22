@@ -33,6 +33,7 @@ const until = async (fn, ms = 3000) => { const t = Date.now(); while (!fn()) { i
 before(async () => {
   mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri());
+  await Ball.init(); // the unique (matchId, seq) index must exist before two instances race to insert
   const [busA, busB] = createLinkedBuses(2);
   instances = [await startInstance(busA, 1), await startInstance(busB, 2)];
 });
