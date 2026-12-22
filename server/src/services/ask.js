@@ -9,7 +9,7 @@ import { partnership } from './score.js';
 
 const PLAYERS = TEAMS.flatMap((t) => t.players);
 export const QUERY_TYPES = ['top_scorer', 'top_wicket_taker', 'score', 'run_rate', 'wickets', 'boundaries', 'extras', 'player', 'highest_over', 'over_runs', 'target', 'last_wicket',
-  'teams', 'batting', 'bowling', 'partnership', 'overs_left', 'summary', 'help'];
+  'teams', 'captains', 'squad', 'batting', 'bowling', 'partnership', 'overs_left', 'summary', 'help'];
 
 export const REFUSAL = "I can only answer from this match's ball data, so I can't answer that one. Try \"who is batting\", \"what's the score\" or \"how many sixes\".";
 
@@ -29,6 +29,8 @@ Allowed "type" values and their params:
 - over_runs {innings, over}        runs in one specific over
 - target {}                        target, runs needed, or the result
 - last_wicket {}
+- captains {}                      who captains each team
+- squad {team?}                    the players of a team (team is 1 for ${TEAMS[0].name}, 2 for ${TEAMS[1].name}; omit for both)
 - teams {}                         which teams are playing, who they are, how long the match is
 - batting {}                       who is batting now and who is at the crease
 - bowling {}                       who is bowling now
@@ -57,6 +59,8 @@ export function ruleBasedParse(question) {
   if (over) return { type: 'over_runs', params: { innings: params.innings ?? 1, over: Number(over[1]) } };
 
   const rules = [
+    [/captain|skipper|\bleader\b/, 'captains'],
+    [/squad|line.?up|playing (?:xi|11|eleven)|team sheet|team list|list (?:of )?(?:the )?players|all (?:the )?players|who plays for|who(?:'s| is| are) (?:in|on) (?:the )?team|players (?:of|in|for)/, 'squad'],
     [/which teams?|what teams?|who(?:'s| is| are)? (?:playing|plays)|teams? (?:playing|in)|playing (?:today|now)|match between|\bvs\b|versus|who .* against|how many overs (?:is|in|are)|match format|overs per innings|how long is the match/, 'teams'],
     [/who(?:'s| is)? (?:batting|at the crease|on strike)|which team (?:is )?batting|current bat|batters? now|at the crease/, 'batting'],
     [/who(?:'s| is)? bowling|current bowler|bowler now|bowling now|which team (?:is )?bowling/, 'bowling'],
@@ -78,6 +82,11 @@ export function ruleBasedParse(question) {
   const hit = rules.find(([re]) => re.test(q));
   if (!hit) return { type: 'unsupported', params: {} };
   const type = hit[1];
+  if (type === 'squad') {
+    delete params.innings;
+    const named = TEAMS.findIndex((t) => q.includes(lower(t.name)) || new RegExp(`\\b${lower(t.short)}\\b`).test(q));
+    if (named >= 0) params.team = named + 1;
+  }
   if (type === 'boundaries') params.kind = /six/.test(q) && !/four/.test(q) ? 'six' : /four/.test(q) && !/six/.test(q) ? 'four' : 'both';
   if (type === 'extras') params.extraType = /wide/.test(q) ? 'wide' : /no.?ball/.test(q) ? 'noball' : /leg.?bye/.test(q) ? 'legbye' : /\bbye/.test(q) ? 'bye' : 'any';
   return { type, params };
@@ -105,6 +114,10 @@ export function validatePlan(plan, oversPerInnings) {
   if (raw.innings !== undefined && raw.innings !== null) {
     if (!INNINGS.includes(Number(raw.innings))) return null;
     params.innings = Number(raw.innings);
+  }
+  if (plan.type === 'squad' && raw.team !== undefined && raw.team !== null) {
+    if (![1, 2].includes(Number(raw.team))) return null;
+    params.team = Number(raw.team);
   }
   if (plan.type === 'boundaries') params.kind = KINDS.includes(raw.kind) ? raw.kind : 'both';
   if (plan.type === 'extras') params.extraType = EXTRA_TYPES.includes(raw.extraType) ? raw.extraType : 'any';
@@ -149,6 +162,11 @@ export function answerFor(plan, snap) {
   const { match, innings: allInnings, balls, result, target } = snap;
   const teamOf = (n) => match.teams[n - 1].name;
   if (plan.type === 'help') return HELP;
+  if (plan.type === 'captains') return TEAMS.map((t) => `${t.captain} captains ${t.name}`).join(', and ') + '.';
+  if (plan.type === 'squad') {
+    const list = plan.params.team ? [TEAMS[plan.params.team - 1]] : TEAMS;
+    return list.map((t) => `${t.name}: ${t.players.join(', ')}.`).join(' ');
+  }
   if (plan.type === 'teams') {
     return `${teamOf(1)} are playing ${teamOf(2)}. Each side bats for ${match.oversPerInnings} overs, and ${teamOf(1)} bat first.`;
   }
