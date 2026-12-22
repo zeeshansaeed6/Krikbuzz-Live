@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Krikbuzz Live",
+    "slug": "krikbuzz-live",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.krikbuzz.live"
+    },
+    "android": {
+      "package": "app.krikbuzz.live",
+      "adaptiveIcon": {
+        "backgroundColor": "#1b5e3b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
