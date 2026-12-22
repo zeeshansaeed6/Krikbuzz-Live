@@ -7,4 +7,8 @@ dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 
 export const config = {
   port: Number(process.env.PORT) || 3000,
+  mongoUri: process.env.MONGODB_URI || '',
+  jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
+  adminEmail: process.env.ADMIN_EMAIL || '',
+  adminPassword: process.env.ADMIN_PASSWORD || '',
 };
