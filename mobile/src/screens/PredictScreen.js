@@ -18,7 +18,7 @@ function Leaderboard({ rows, me }) {
           <View key={r.userId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderColor: t.rule, backgroundColor: r.userId === me ? t.fieldTint : 'transparent' }}>
             <Text style={{ width: 20, color: t.ink3 }}>{r.rank}</Text>
             <Text numberOfLines={1} style={{ flex: 1, color: t.ink }}>{r.name}{r.userId === me ? ' (you)' : ''}</Text>
-            {r.streak >= 2 && <Text style={{ color: t.field, backgroundColor: t.fieldTint, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, fontSize: 12, fontWeight: '700', overflow: 'hidden' }}>{r.streak} in a row</Text>}
+            {r.streak >= 2 && <Text style={{ color: t.field, backgroundColor: t.fieldTint, borderRadius: 0, paddingHorizontal: 8, paddingVertical: 2, fontSize: 12, fontWeight: '700', overflow: 'hidden' }}>{r.streak} in a row</Text>}
             <Text style={{ color: t.ink, fontWeight: '700', fontSize: 17 }}>{r.points}</Text>
           </View>
         ))}
@@ -84,7 +84,7 @@ export function PredictScreen({ events, lastBall }) {
               <Text style={{ color: t.ink3, fontSize: 12, marginTop: 8 }}>10 points for the exact range, 3 for a neighbouring one.</Text>
             </>
           )}
-          {error ? <Text style={{ color: t.leather, marginTop: 8 }}>{error}</Text> : null}
+          {error ? <Text style={{ color: t.leatherInk, marginTop: 8 }}>{error}</Text> : null}
         </Card>
       )}
       <Leaderboard rows={board} me={user?.id} />
