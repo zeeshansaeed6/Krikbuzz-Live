@@ -9,13 +9,13 @@ import { wireBallEvents } from '../src/services/wiring.js';
 
 // Starts a throwaway DB, the simulator (timer off, tests call bowl() themselves),
 // the hub and the app on a random port. Returns helpers for tests.
-export async function startTestServer({ hubOptions, llm, chatLimit, askLimit, commentaryPerMinute } = {}) {
+export async function startTestServer({ hubOptions, llm, chatLimit, askLimit, commentaryPerMinute, push } = {}) {
   const mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri());
   const simulator = createSimulator({ rng: mulberry32(7), oversPerInnings: 5 });
   const hub = createHub(hubOptions);
-  const wiring = wireBallEvents({ simulator, hub, llm, commentaryPerMinute });
-  const server = http.createServer(createApp({ simulator, hub, llm, chatLimit, askLimit }));
+  const wiring = wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute });
+  const server = http.createServer(createApp({ simulator, hub, llm, chatLimit, askLimit, push }));
   hub.attach(server);
   await new Promise((r) => server.listen(0, r));
   const port = server.address().port;
