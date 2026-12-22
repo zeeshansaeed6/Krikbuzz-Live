@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { speak } from '../voice';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { speak, transcribe } from '../voice';
 import { Button, Card } from '../components';
 import { fonts, useTheme } from '../theme';
 
@@ -16,6 +17,37 @@ export function AskScreen() {
   const scroll = useRef(null);
   const { token } = useAuth();
   const [voice, setVoice] = useState({ index: -1, state: '' });
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [mic, setMic] = useState({ state: 'idle', message: '' }); // idle | recording | working
+
+  // Tap once to start, tap again to stop. The words go straight into the question.
+  async function toggleMic() {
+    if (mic.state === 'working') return;
+    if (mic.state === 'recording') {
+      setMic({ state: 'working', message: 'Understanding...' });
+      try {
+        await recorder.stop();
+        await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+        const words = await transcribe(recorder.uri, token);
+        if (!words) { setMic({ state: 'idle', message: "Didn't catch that. Try again." }); return; }
+        setMic({ state: 'idle', message: '' });
+        ask(words);
+      } catch (e) {
+        setMic({ state: 'idle', message: e.message });
+      }
+      return;
+    }
+    try {
+      const { granted } = await requestRecordingPermissionsAsync();
+      if (!granted) { setMic({ state: 'idle', message: 'Allow the microphone in the phone settings to speak.' }); return; }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setMic({ state: 'recording', message: 'Listening... tap again when you finish.' });
+    } catch (e) {
+      setMic({ state: 'idle', message: 'The microphone is not available.' });
+    }
+  }
 
   async function listen(index, text) {
     setVoice({ index, state: 'loading' });
@@ -79,7 +111,12 @@ export function AskScreen() {
           </View>
         ))}
       </ScrollView>
+      {mic.message ? <Text accessibilityLiveRegion="polite" style={{ color: mic.state === 'idle' ? t.leatherInk : t.ink2, fontSize: 13, paddingHorizontal: 12, paddingTop: 8, backgroundColor: t.paper }}>{mic.message}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderTopWidth: 1, borderColor: t.rule, backgroundColor: t.paper }}>
+        <Pressable onPress={toggleMic} accessibilityRole="button" accessibilityLabel={mic.state === 'recording' ? 'Stop and ask' : 'Speak your question'} accessibilityState={{ busy: mic.state === 'working' }}
+          style={{ width: 46, height: 46, borderWidth: 1, borderColor: mic.state === 'recording' ? t.leather : t.ruleStrong, backgroundColor: mic.state === 'recording' ? t.leather : t.paper, borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: mic.state === 'recording' ? '#fff' : t.field, fontWeight: '700', fontSize: 12 }}>{mic.state === 'recording' ? 'Stop' : mic.state === 'working' ? '...' : 'Mic'}</Text>
+        </Pressable>
         <TextInput value={question} onChangeText={setQuestion} onSubmitEditing={() => ask(question)} placeholder="Ask a question" placeholderTextColor={t.ink3} maxLength={200} returnKeyType="send"
           style={{ flex: 1, height: 46, borderWidth: 1, borderColor: t.ruleStrong, borderRadius: 4, paddingHorizontal: 12, color: t.ink, backgroundColor: t.paper, fontSize: 15 }} />
         <Button title="Ask" onPress={() => ask(question)} disabled={busy || !question.trim()} />
