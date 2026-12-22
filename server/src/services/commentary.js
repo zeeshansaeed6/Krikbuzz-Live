@@ -31,15 +31,18 @@ export function allowedNumbers(b) {
   return n;
 }
 
-// A line is grounded if every number in it (digits or words) is in the ball data.
-// Also rejects multi-line text, empty text and anything long.
+// Every number in the text (digits or words like "four", "century") must be in the allowed set.
+export function numbersGrounded(text, allowed) {
+  const digits = (text.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  const words = (text.toLowerCase().match(/[a-z]+/g) || []).filter((w) => w in WORD_NUMBERS).map((w) => WORD_NUMBERS[w]);
+  return [...digits, ...words].every((x) => allowed.has(x));
+}
+
+// A commentary line is grounded if its numbers are in the ball data. Also rejects multi-line,
+// empty and long text.
 export function isGrounded(line, ball) {
   if (!line || line.length > 200 || /\n/.test(line)) return false;
-  const ok = allowedNumbers(ball);
-  const digits = (line.match(/\d+(?:\.\d+)?/g) || []).map(Number);
-  const words = (line.toLowerCase().match(/[a-z]+/g) || []).filter((w) => w in WORD_NUMBERS).map((w) => WORD_NUMBERS[w]);
-  // "one" and "single" are common non-numeric words ("one of those"), so only count them when the ball has no single.
-  return [...digits, ...words].every((x) => ok.has(x) || (x === 1 && ok.has(1)));
+  return numbersGrounded(line, allowedNumbers(ball));
 }
 
 const SYSTEM = `You write one line of live cricket commentary for a single delivery.
