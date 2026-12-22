@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BallMark } from './BallMark.jsx';
 import { ballSentence } from '../lib/format.js';
 
@@ -22,8 +23,10 @@ function groupByOver(balls) {
 }
 
 export function BallFeed({ balls, teams }) {
+  const [all, setAll] = useState(false);
   if (!balls.length) return <p className="panel px-4 py-6 text-center text-ink-3">No balls bowled yet.</p>;
-  const groups = groupByOver(balls).slice(0, 8);
+  const every = groupByOver(balls);
+  const groups = all ? every : every.slice(0, 1);
   const newest = balls[balls.length - 1].seq;
 
   return (
@@ -56,6 +59,11 @@ export function BallFeed({ balls, teams }) {
           </section>
         );
       })}
+      {every.length > 1 && (
+        <button onClick={() => setAll((a) => !a)} aria-expanded={all} className="w-full border-t border-rule px-4 py-3 text-[14px] font-semibold text-field hover:bg-field-tint">
+          {all ? 'Show fewer overs' : `Show ${every.length - 1} earlier over${every.length - 1 === 1 ? '' : 's'}`}
+        </button>
+      )}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function Performers({ match, info }) {
     </div>
   );
   return (
-    <section aria-label="Top performers" className="grid gap-2 sm:grid-cols-2">
+    <section aria-label="Top performers" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
       <Card title="Top scorer" row={bat} line={`${bat.runs} off ${bat.balls}${bat.sixes || bat.fours ? `, ${bat.fours} fours, ${bat.sixes} sixes` : ''}`} />
       {bowl && <Card title="Best bowler" row={bowl} line={`${bowl.wickets}/${bowl.runs} in ${bowl.overs} overs`} />}
     </section>
