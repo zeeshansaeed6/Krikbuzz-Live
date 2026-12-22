@@ -18,7 +18,7 @@ export function ConnectionBanner({ status, error, onRetry }) {
   const online = useOnline();
   if (!online) return <div role="status" className={`${bar} bg-leather text-white`}>You are offline. This is the last score we received.</div>;
   if (status === 'live' || status === 'loading') return null;
-  if (status === 'reconnecting') return <div role="status" className={`${bar} bg-ink text-white`}>Reconnecting. Balls you missed will load when it connects.</div>;
+  if (status === 'reconnecting') return <div role="status" className={`${bar} bg-ink text-paper`}>Reconnecting. Balls you missed will load when it connects.</div>;
   return (
     <div role="status" className={`${bar} bg-leather text-white`}>
       {error || 'The match could not be loaded.'}
