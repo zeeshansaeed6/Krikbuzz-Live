@@ -18,7 +18,7 @@ const spoken = (text) => {
 };
 
 export function AskTab({ matchId = 'demo' }) {
-  const { token } = useAuth();
+  const { user } = useAuth();
   const [question, setQuestion] = useState('');
   const [thread, setThread] = useState([]); // { question, answer?, error? }
   const [busy, setBusy] = useState(false);
@@ -51,7 +51,7 @@ export function AskTab({ matchId = 'demo' }) {
     setQuestion('');
     setThread((t) => [...t, { question: text }]);
     try {
-      const { answer, source } = await api(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question: text } });
+      const { answer, source } = await api(`/matches/${matchId}/ask`, { method: 'POST', body: { question: text } });
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer, general: source === 'cricket-ai' } : x)));
       if (speak) say(spoken(answer));
     } catch (e) {

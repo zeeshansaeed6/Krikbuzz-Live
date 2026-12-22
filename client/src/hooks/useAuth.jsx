@@ -1,28 +1,27 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 
 const AuthContext = createContext(null);
-const KEY = 'krikbuzz-auth';
 
-const load = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
-};
-
+// The login itself is an HttpOnly cookie that scripts cannot read. Only the public profile lives here, in memory.
 export function AuthProvider({ children }) {
-  const [auth, setAuth] = useState(load);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    api('/auth/me').then((d) => setUser(d.user)).catch(() => setUser(null));
+  }, []);
 
   const submit = useCallback(async (mode, fields) => {
     const data = await api(`/auth/${mode}`, { method: 'POST', body: fields });
-    localStorage.setItem(KEY, JSON.stringify({ token: data.token, user: data.user }));
-    setAuth({ token: data.token, user: data.user });
+    setUser(data.user);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem(KEY);
-    setAuth({});
+    api('/auth/logout', { method: 'POST' }).catch(() => {});
+    setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ ...auth, login: (f) => submit('login', f), signup: (f) => submit('signup', f), logout }), [auth, submit, logout]);
+  const value = useMemo(() => ({ user, login: (f) => submit('login', f), signup: (f) => submit('signup', f), logout }), [user, submit, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

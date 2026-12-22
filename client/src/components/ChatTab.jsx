@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { AuthForm, inputClass, primaryButton } from './AuthForm.jsx';
 
 export function ChatTab({ matchId = 'demo', events }) {
-  const { token, user } = useAuth();
+  const { user } = useAuth();
   const [history, setHistory] = useState(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -29,7 +29,7 @@ export function ChatTab({ matchId = 'demo', events }) {
     setBusy(true);
     setError('');
     try {
-      await api(`/matches/${matchId}/chat`, { method: 'POST', token, body: { text } });
+      await api(`/matches/${matchId}/chat`, { method: 'POST', body: { text } });
       setText('');
     } catch (err) {
       setError(err.message);
@@ -56,7 +56,7 @@ export function ChatTab({ matchId = 'demo', events }) {
         <div ref={endRef} />
       </div>
 
-      {token ? (
+      {user ? (
         <form onSubmit={send} className="border-t border-rule p-3">
           {error && <p role="alert" className="mb-2 text-[14px] text-leather">{error}</p>}
           <div className="flex gap-2">

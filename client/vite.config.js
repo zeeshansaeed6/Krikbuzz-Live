@@ -5,6 +5,7 @@ import path from 'node:path';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { sourcemap: false }, // never ship source maps
   resolve: {
     // The scoring maths is shared with the server so both always agree.
     alias: { '@shared': path.resolve(import.meta.dirname, '../server/src/services') },
