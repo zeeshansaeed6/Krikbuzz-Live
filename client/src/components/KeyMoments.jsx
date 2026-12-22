@@ -12,7 +12,7 @@ export function KeyMoments({ balls }) {
   return (
     <section aria-label="Key moments">
       <h2 className="mb-2 text-[21px] font-bold leading-tight">Key moments</h2>
-      <ul ref={list} className="flex snap-x snap-mandatory gap-3 overflow-x-auto py-2 [padding-inline:calc(50%-105px)]">
+      <ul ref={list} className={`flex snap-x snap-mandatory gap-3 overflow-x-auto py-2 ${moments.length > 2 ? '[padding-inline:calc(50%-105px)]' : ''}`}>
         {moments.map((b) => (
           <li key={b.seq} className="panel flex w-[210px] shrink-0 snap-center items-center gap-3 px-3 py-2.5">
             <BallMark ball={b} />

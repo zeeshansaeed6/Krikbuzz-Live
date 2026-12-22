@@ -57,7 +57,7 @@ export function CheckDraw({ className = 'h-5 w-5' }) {
 export function useCarouselDepth(ref, dep) {
   useEffect(() => {
     const el = ref.current;
-    if (!el || reduced()) return undefined;
+    if (!el || reduced() || el.children.length < 3) return undefined; // with two cards or fewer there is no middle to favour
     const apply = () => {
       const box = el.getBoundingClientRect();
       const mid = box.left + box.width / 2;

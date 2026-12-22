@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 
 export const inputClass = 'h-10 w-full rounded-md border border-rule-strong bg-paper px-3 text-[15px] text-ink placeholder:text-ink-3 focus-visible:border-field';
-export const primaryButton = 'h-10 rounded-md bg-field px-4 text-[15px] font-semibold text-white hover:bg-field-deep disabled:opacity-50';
+export const primaryButton = 'h-10 rounded-md bg-field px-4 text-[15px] font-semibold text-on-field hover:bg-field-deep disabled:opacity-50';
 
 export function AuthForm({ reason }) {
   const { login, signup } = useAuth();
@@ -50,7 +50,7 @@ export function AuthForm({ reason }) {
         </label>
       )}
 
-      {error && <p role="alert" className="mt-3 text-[14px] text-leather">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-[14px] text-leather-ink">{error}</p>}
 
       <button disabled={busy} className={`${primaryButton} mt-4 w-full`}>{busy ? 'Please wait' : mode === 'signup' ? 'Create account' : 'Log in'}</button>
       <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); }} className="mt-3 w-full text-[14px] text-field underline-offset-2 hover:underline">
