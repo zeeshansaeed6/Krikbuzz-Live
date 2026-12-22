@@ -17,6 +17,8 @@
   --color-field-tint: #e7f0ea;
   --color-leather: #b3262c;
   --color-leather-tint: #fbeaea;
+  --color-team-a: #1f5f8b;
+  --color-team-b: #b4690e;
   --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
 }
 
@@ -34,6 +36,8 @@ html[data-theme='dark'] {
   --color-field-tint: #1c3225;
   --color-leather: #d4474d;
   --color-leather-tint: #3a1d20;
+  --color-team-a: #3f8fc4;
+  --color-team-b: #d28a22;
   --skeleton-a: #1d2822;
   --skeleton-b: #26332b;
 }
@@ -66,6 +70,16 @@ p { text-wrap: pretty; }
 .live-dot { animation: live 1.6s ease-in-out infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .skeleton { background: linear-gradient(90deg, var(--skeleton-a, #e9ede9) 25%, var(--skeleton-b, #f5f7f5) 50%, var(--skeleton-a, #e9ede9) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px; }
+
+/* Mown-grass stripes, the one cricket detail the page leans on. Used on the scoreboard head. */
+.mown {
+  background-image: repeating-linear-gradient(90deg, transparent 0 32px, color-mix(in srgb, var(--color-field) 7%, transparent) 32px 64px);
+}
+@keyframes rise { from { opacity: 0.35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+.pop { animation: pop 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
+.bar-fill { transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
