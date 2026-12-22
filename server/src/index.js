@@ -5,6 +5,8 @@ import { createApp } from './app.js';
 import { seedAdmin } from './seedAdmin.js';
 import { createSimulator } from './services/simulator.js';
 import { createHub } from './services/hub.js';
+import { wireBallEvents } from './services/wiring.js';
+import { scorePending } from './services/predictions.js';
 
 await connectDb(config.mongoUri);
 await seedAdmin(config);
@@ -13,7 +15,8 @@ const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerI
 await simulator.init();
 
 const hub = createHub();
-simulator.events.on('ball', (ball) => hub.broadcast(ball.matchId, { type: 'ball', ...ball }));
+wireBallEvents({ simulator, hub });
+await scorePending('demo'); // catch up on any over that finished while the server was down
 simulator.start();
 
 const server = http.createServer(createApp({ simulator, hub }));

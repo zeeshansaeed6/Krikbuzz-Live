@@ -5,6 +5,7 @@ import WebSocket from 'ws';
 import { createApp } from '../src/app.js';
 import { createHub } from '../src/services/hub.js';
 import { createSimulator, mulberry32 } from '../src/services/simulator.js';
+import { wireBallEvents } from '../src/services/wiring.js';
 
 // Starts a throwaway DB, the simulator (timer off, tests call bowl() themselves),
 // the hub and the app on a random port. Returns helpers for tests.
@@ -13,7 +14,7 @@ export async function startTestServer({ hubOptions } = {}) {
   await mongoose.connect(mem.getUri());
   const simulator = createSimulator({ rng: mulberry32(7), oversPerInnings: 5 });
   const hub = createHub(hubOptions);
-  simulator.events.on('ball', (ball) => hub.broadcast(ball.matchId, { type: 'ball', ...ball }));
+  const wiring = wireBallEvents({ simulator, hub });
   const server = http.createServer(createApp({ simulator, hub }));
   hub.attach(server);
   await new Promise((r) => server.listen(0, r));
@@ -55,5 +56,5 @@ export async function startTestServer({ hubOptions } = {}) {
     await mongoose.disconnect();
     await mem.stop();
   };
-  return { base, call, stop, simulator, hub, openSocket };
+  return { base, call, stop, simulator, hub, openSocket, idle: wiring.idle };
 }
