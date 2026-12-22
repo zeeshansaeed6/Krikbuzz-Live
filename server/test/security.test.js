@@ -41,6 +41,8 @@ test('security headers are set and the server does not announce Express', async 
   const res = await raw('/api/health');
   assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.match(res.headers.get('content-security-policy'), /object-src 'none'/);
+  // The service worker caches the fonts, and its fetches are governed by connect-src.
+  assert.match(res.headers.get('content-security-policy'), /connect-src[^;]*fonts\.googleapis\.com[^;]*fonts\.gstatic\.com/);
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(res.headers.get('x-powered-by'), null);
 });

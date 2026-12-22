@@ -51,7 +51,7 @@ export function securityHeaders(clientDist) {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
     "media-src 'self' blob:",
-    "connect-src 'self' ws: wss:",
+    "connect-src 'self' ws: wss: https://fonts.googleapis.com https://fonts.gstatic.com", // the service worker fetches fonts too
     "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
