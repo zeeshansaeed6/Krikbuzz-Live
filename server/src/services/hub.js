@@ -1,24 +1,29 @@
 import { WebSocketServer } from 'ws';
 import { ballsSince as dbBallsSince, isKnownMatch } from './matchService.js';
+import { createMemoryBus } from './bus.js';
 
 const MAX_REPLAY = 20000; // a client further behind than this reloads the snapshot instead
 const MAX_BACKLOG_BYTES = 1_000_000; // a client this far behind on receiving is dropped
 const PING_MS = 25000;
 
-export function createHub({ fetchBallsSince = dbBallsSince } = {}) {
+export function createHub({ fetchBallsSince = dbBallsSince, bus = createMemoryBus() } = {}) {
   const rooms = new Map(); // matchId -> Set of clients
   const wss = new WebSocketServer({ noServer: true });
 
   const roomOf = (matchId) => rooms.get(matchId) || rooms.set(matchId, new Set()).get(matchId);
 
-  // Serialise once, then write the same string to every socket.
-  function broadcast(matchId, message) {
+  // Send to every socket on THIS instance. Serialise once, then write the same string to each.
+  function deliverLocal({ matchId, message }) {
     const text = JSON.stringify(message);
     for (const c of rooms.get(matchId) || []) {
       if (message.type === 'ball' && c.replaying) c.buffer.push(message); // held back until replay is done
       else deliver(c, text);
     }
   }
+
+  bus.subscribe(deliverLocal);
+  // Publishing goes through the bus so fans on other instances get it too.
+  const broadcast = (matchId, message) => bus.publish({ matchId, message });
 
   function deliver(c, text) {
     if (c.ws.readyState !== 1) return;

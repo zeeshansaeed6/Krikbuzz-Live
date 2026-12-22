@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import { seedAdmin } from './seedAdmin.js';
 import { createSimulator } from './services/simulator.js';
 import { createHub } from './services/hub.js';
+import { createBus } from './services/bus.js';
 import { createGemini } from './llm/gemini.js';
 import { wireBallEvents } from './services/wiring.js';
 import { scorePending } from './services/predictions.js';
@@ -16,10 +17,10 @@ const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerI
 await simulator.init();
 
 const llm = createGemini({ apiKey: config.geminiKey, model: config.geminiModel });
-const hub = createHub();
+const hub = createHub({ bus: await createBus(config.redisUrl) });
 wireBallEvents({ simulator, hub, llm, commentaryPerMinute: config.commentaryPerMinute });
 await scorePending('demo'); // catch up on any over that finished while the server was down
-simulator.start();
+if (config.runSimulator) simulator.start(); // with several instances, only one runs the match clock
 
 const server = http.createServer(createApp({ simulator, hub, llm }));
 hub.attach(server);
