@@ -46,7 +46,6 @@ export function App() {
             <span><GravityText text="Krikbuzz" /> <GravityText text="Live" className="font-semibold text-field" /></span>
           </h1>
           <div className="flex items-start gap-2 whitespace-nowrap pt-3 text-[14px] text-ink-2 sm:gap-3">
-            <a href="/showcase" className="hidden h-9 items-center rounded-md px-2 font-medium hover:text-field sm:inline-flex">Interactions</a>
             <AlertsToggle />
             <ThemeToggle />
             {!user && (
