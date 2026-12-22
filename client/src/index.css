@@ -1,44 +1,50 @@
 ﻿@import 'tailwindcss';
 
 /*
-  Tokens. Broadcast palette: a cool grey page, white cards, navy ink, one blue accent, leather (wickets and the live tag only).
+  Tokens. Analysis-graphics palette: pitch-black green at night, chalk-white ink, one teal for actions, kit blue and amber as the two teams, red for wickets only, leather (wickets and the live tag only).
   Nothing on this page moves. No keyframes, no transitions, no transforms on press.
 */
 @theme {
-  --color-ground: #ffffff;
-  --color-paper: #ffffff;
-  --color-ink: #0f1729;
-  --color-ink-2: #3b4658;
-  --color-ink-3: #5c6778;
-  --color-rule: #e6e8ec;
-  --color-rule-strong: #b8c0cd;
-  --color-field: #1747c2;
-  --color-field-deep: #0f348f;
-  --color-field-tint: #e6edfb;
-  --color-leather: #b3262c;
-  --color-leather-tint: #fae9e6;
-  --color-team-a: #17306b;
-  --color-team-b: #b4690e;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+  --color-ground: #eef2ec;
+  --color-paper: #fbfcf9;
+  --color-ink: #101a15;
+  --color-ink-2: #36443b;
+  --color-ink-3: #566359;
+  --color-rule: #d6ddd3;
+  --color-rule-strong: #aab6aa;
+  --color-field: #0b7a6e;
+  --color-field-deep: #085f56;
+  --color-field-tint: #dcefe9;
+  --color-leather: #c62828;
+  --color-leather-tint: #fbe4e2;
+  --color-on-field: #ffffff;
+  --color-leather-ink: #c62828;
+  --color-crest-a: #1b64c4;
+  --color-crest-b: #8f5400;
+  --color-team-a: #1b64c4;
+  --color-team-b: #b86a00;
+  --font-sans: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-display: 'Big Shoulders Display', 'Schibsted Grotesk', system-ui, sans-serif;
 }
 
 html[data-theme='dark'], .night {
   color-scheme: dark;
-  --color-ground: #0a0f1a;
-  --color-paper: #121a2b;
-  --color-ink: #eef2f9;
-  --color-ink-2: #c0c9d8;
-  --color-ink-3: #8e9ab0;
-  --color-rule: #222d44;
-  --color-rule-strong: #364560;
-  --color-field: #5b8cf0;
-  --color-field-deep: #4a7be0;
-  --color-field-tint: #16233f;
-  --color-leather: #d9474c;
-  --color-leather-tint: #3a1d20;
-  --color-team-a: #6fa0ef;
-  --color-team-b: #d28a22;
+  --color-ground: #0a110e;
+  --color-paper: #101a15;
+  --color-ink: #e9efe9;
+  --color-ink-2: #bcc8bf;
+  --color-ink-3: #8b9a8f;
+  --color-rule: #1f2d26;
+  --color-rule-strong: #34463c;
+  --color-field: #2fc4ae;
+  --color-field-deep: #25a592;
+  --color-field-tint: #12302a;
+  --color-leather: #d9363a;
+  --color-leather-tint: #3a1d1c;
+  --color-on-field: #04211b;
+  --color-leather-ink: #ff7b78;
+  --color-team-a: #59a8ff;
+  --color-team-b: #f5a524;
 }
 
 html { background: var(--color-ground); }
@@ -65,7 +71,7 @@ p { text-wrap: pretty; }
 /* The dark scoreboard that opens the page. Always dark, in either theme. */
 .hero-ground {
   background-color: #0a1630;
-  color: #eef2f9;
+  color: #e9efe9;
 }
 
 /* A frosted pane. Used only inside the hero, over the drawn ground. */
@@ -79,11 +85,11 @@ p { text-wrap: pretty; }
 .skeleton { background: var(--color-rule); border-radius: 4px; }
 
 :focus-visible { outline: 2px solid var(--color-field); outline-offset: 2px; border-radius: 4px; }
-.night :focus-visible { outline-color: #eef2f9; }
+.night :focus-visible { outline-color: #e9efe9; }
 
 /* Hero effects. Both of them switch off under reduced motion and on touch screens. */
 .flap { display: inline-block; font-variant-numeric: tabular-nums; }
-.mag { display: inline-block; transition: transform 0.45s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.mag { display: inline-block; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 @media (prefers-reduced-motion: reduce) {
   .mag { transition: none; }
 }

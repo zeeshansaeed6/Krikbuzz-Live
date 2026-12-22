@@ -75,7 +75,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
                       disabled={busy || !!already}
                       aria-pressed={chosen}
                       className={`num h-16 rounded-md border text-[24px] font-semibold disabled:cursor-not-allowed ${
-                        chosen ? 'border-field bg-field text-white' : already ? 'border-rule bg-ground text-ink-3' : 'border-rule-strong bg-paper hover:border-field hover:text-field'
+                        chosen ? 'border-field bg-field text-on-field' : already ? 'border-rule bg-ground text-ink-3' : 'border-rule-strong bg-paper hover:border-field hover:text-field'
                       }`}
                     >
                       {b}
@@ -86,7 +86,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
               <p className="mt-2 text-[13px] text-ink-3">10 points for the right range, 3 for the range next to it. One pick per over.</p>
             </>
           )}
-          {error && <p role="alert" className="mt-2 text-[14px] text-leather">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-[14px] text-leather-ink">{error}</p>}
         </section>
       )}
 

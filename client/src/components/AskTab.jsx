@@ -95,7 +95,7 @@ export function AskTab({ matchId = 'demo' }) {
                   {t.general && <p className="mt-1 text-[12px] text-ink-3">General cricket knowledge, not from this match's data.</p>}
                 </>
               )
-                : t.error ? <p role="alert" className="mt-0.5 text-[14px] text-leather">{t.error}</p>
+                : t.error ? <p role="alert" className="mt-0.5 text-[14px] text-leather-ink">{t.error}</p>
                 : <div className="skeleton mt-1.5 h-4 w-48" aria-label="Working on it" />}
             </div>
           ))
@@ -108,7 +108,7 @@ export function AskTab({ matchId = 'demo' }) {
         <input id="ask-q" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} autoComplete="off" placeholder="Ask a question" className={`${inputClass} min-w-0 flex-1`} />
         {Recognition && (
           <button type="button" onClick={listen} disabled={listening || busy} aria-pressed={listening} aria-label="Ask by voice"
-            className={`h-10 rounded-md border px-3 text-[14px] font-medium disabled:opacity-60 ${listening ? 'border-leather text-leather' : 'border-rule-strong hover:border-field hover:text-field'}`}>
+            className={`h-10 rounded-md border px-3 text-[14px] font-medium disabled:opacity-60 ${listening ? 'border-leather text-leather-ink' : 'border-rule-strong hover:border-field hover:text-field'}`}>
             {listening ? 'Listening' : 'Voice'}
           </button>
         )}
@@ -116,7 +116,7 @@ export function AskTab({ matchId = 'demo' }) {
       </form>
       {(voiceError || (Recognition && 'speechSynthesis' in window)) && (
         <div className="flex items-center justify-between gap-3 px-4 pb-3 text-[13px] text-ink-3">
-          {voiceError ? <p role="alert" className="text-leather">{voiceError}</p> : <span />}
+          {voiceError ? <p role="alert" className="text-leather-ink">{voiceError}</p> : <span />}
           {'speechSynthesis' in window && (
             <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} className="accent-field" /> Read answers aloud</label>
           )}

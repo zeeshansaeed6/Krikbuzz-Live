@@ -6,7 +6,7 @@ const LOOK = {
   dot: 'text-ink-3',
   plain: 'text-ink',
   four: 'rounded-full border-2 border-field text-field',
-  six: 'rounded-full bg-field text-white',
+  six: 'rounded-full bg-field text-on-field',
   wicket: 'rounded-full bg-leather text-white',
   extra: 'rounded-md border border-dashed border-ink-3 text-ink-2 text-[12px]',
 };

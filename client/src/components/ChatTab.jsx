@@ -58,7 +58,7 @@ export function ChatTab({ matchId = 'demo', events }) {
 
       {user ? (
         <form onSubmit={send} className="border-t border-rule p-3">
-          {error && <p role="alert" className="mb-2 text-[14px] text-leather">{error}</p>}
+          {error && <p role="alert" className="mb-2 text-[14px] text-leather-ink">{error}</p>}
           <div className="flex gap-2">
             <label className="sr-only" htmlFor="chat-text">Message</label>
             <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={280} autoComplete="off" placeholder="Write a message" className={`${inputClass} min-w-0 flex-1`} />
