@@ -6,7 +6,7 @@ import { inputClass, primaryButton } from './AuthForm.jsx';
 // Voice uses the browser's own speech recognition and speech synthesis (Chrome, Edge, Safari).
 const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
-const SUGGESTIONS = ['Who is the top scorer?', 'How many sixes so far?', 'What is the run rate?', 'Who has the most wickets?', 'How many wides?'];
+const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'How many balls are left?'];
 
 export function AskTab({ matchId = 'demo' }) {
   const { token } = useAuth();

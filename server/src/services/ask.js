@@ -1,5 +1,6 @@
 import { getSnapshot } from './matchService.js';
 import { TEAMS } from './matchData.js';
+import { partnership } from './score.js';
 
 // "Ask the match" works in three steps, and the LLM only does the first:
 //   1. understand: turn the question into { type, params } (LLM, with a keyword parser as fallback)
@@ -7,9 +8,10 @@ import { TEAMS } from './matchData.js';
 //   3. answer: plain code reads the database and writes the sentence, so every number comes from stored balls
 
 const PLAYERS = TEAMS.flatMap((t) => t.players);
-export const QUERY_TYPES = ['top_scorer', 'top_wicket_taker', 'score', 'run_rate', 'wickets', 'boundaries', 'extras', 'player', 'highest_over', 'over_runs', 'target', 'last_wicket'];
+export const QUERY_TYPES = ['top_scorer', 'top_wicket_taker', 'score', 'run_rate', 'wickets', 'boundaries', 'extras', 'player', 'highest_over', 'over_runs', 'target', 'last_wicket',
+  'teams', 'batting', 'bowling', 'partnership', 'overs_left', 'summary', 'help'];
 
-export const REFUSAL = "I can only answer from this match's ball data: scores, wickets, overs, run rate, boundaries, extras and player figures. I can't answer that one.";
+export const REFUSAL = "I can only answer from this match's ball data, so I can't answer that one. Try \"who is batting\", \"what's the score\" or \"how many sixes\".";
 
 // ---------- 1. understand ----------
 
@@ -27,6 +29,13 @@ Allowed "type" values and their params:
 - over_runs {innings, over}        runs in one specific over
 - target {}                        target, runs needed, or the result
 - last_wicket {}
+- teams {}                         which teams are playing, who they are, how long the match is
+- batting {}                       who is batting now and who is at the crease
+- bowling {}                       who is bowling now
+- partnership {}                   the current batting partnership
+- overs_left {}                    how many overs or balls remain in the innings
+- summary {}                       the overall match situation, who is ahead, what is happening
+- help {}                          greetings, or what the assistant can do
 "innings" is 1 or 2 (first innings = ${TEAMS[0].name} batting, second = ${TEAMS[1].name} batting). Omit it for the current innings.
 Players: ${PLAYERS.join(', ')}.
 If the question is not about this match's recorded data (predictions, opinions, other matches, anything else), reply {"type":"unsupported"}.
@@ -48,6 +57,11 @@ export function ruleBasedParse(question) {
   if (over) return { type: 'over_runs', params: { innings: params.innings ?? 1, over: Number(over[1]) } };
 
   const rules = [
+    [/which teams?|what teams?|who(?:'s| is| are)? (?:playing|plays)|teams? (?:playing|in)|playing (?:today|now)|match between|\bvs\b|versus|who .* against|how many overs (?:is|in|are)|match format|overs per innings|how long is the match/, 'teams'],
+    [/who(?:'s| is)? (?:batting|at the crease|on strike)|which team (?:is )?batting|current bat|batters? now|at the crease/, 'batting'],
+    [/who(?:'s| is)? bowling|current bowler|bowler now|bowling now|which team (?:is )?bowling/, 'bowling'],
+    [/partnership|\bstand\b/, 'partnership'],
+    [/(?:overs?|balls?) (?:are |is )?(?:left|remaining|to go)|how long (?:is )?left|remaining (?:overs|balls)/, 'overs_left'],
     [/last wicket|latest wicket|who got out|recent wicket/, 'last_wicket'],
     [/top.?scor|most runs|highest scor|leading (run|bat)|best bat|run.?scorer/, 'top_scorer'],
     [/most wickets|top wicket|wicket.?taker|best bowler|leading wicket|who took/, 'top_wicket_taker'],
@@ -58,6 +72,8 @@ export function ruleBasedParse(question) {
     [/target|need|require|result|who won|chase/, 'target'],
     [/how many wickets|wickets (down|fallen|lost)/, 'wickets'],
     [/score|how many runs|runs so far|total/, 'score'],
+    [/status|summary|situation|what'?s (?:happening|going on)|what is happening|how(?:'s| is) the (?:match|game)|who(?:'s| is) (?:winning|ahead|leading)|update|\blive\b/, 'summary'],
+    [/^\s*(?:hi|hello|hey|yo)\b|\bhelp\b|what can (?:you|i)|what do you do|how do (?:i|you)/, 'help'],
   ];
   const hit = rules.find(([re]) => re.test(q));
   if (!hit) return { type: 'unsupported', params: {} };
@@ -127,9 +143,15 @@ function topBy(innings, getValue) {
   return { best, leaders: rows.filter((r) => r.value === best && best > 0) };
 }
 
+export const HELP = 'Ask me about this match: the score, who is batting or bowling, top scorers, wickets, boundaries, extras, a player, or a specific over.';
+
 export function answerFor(plan, snap) {
   const { match, innings: allInnings, balls, result, target } = snap;
   const teamOf = (n) => match.teams[n - 1].name;
+  if (plan.type === 'help') return HELP;
+  if (plan.type === 'teams') {
+    return `${teamOf(1)} are playing ${teamOf(2)}. Each side bats for ${match.oversPerInnings} overs, and ${teamOf(1)} bat first.`;
+  }
   if (!balls.length) return 'No balls have been bowled yet, so there is nothing to report.';
 
   const wanted = plan.params.innings;
@@ -198,6 +220,35 @@ export function answerFor(plan, snap) {
       if (result) return `${result}.`;
       if (snap.chase) return `${teamOf(2)} need ${snap.chase.need} more from ${plural(snap.chase.ballsLeft, 'ball')} (target ${target}).`;
       return `${teamOf(1)} are batting. The target will be set when the innings ends.`;
+    }
+    case 'batting': {
+      if (result) return `The match is over. ${result}.`;
+      const at = current.batters.filter((b) => !b.out).slice(-2);
+      const who = at.map((b) => `${b.name} (${b.runs} off ${b.balls})`);
+      return `${teamOf(current.innings)} are batting, ${current.runs}/${current.wickets}.${who.length ? ` At the crease: ${who.join(' and ')}.` : ''}`;
+    }
+    case 'bowling': {
+      if (result) return `The match is over. ${result}.`;
+      const last = [...balls].reverse().find((b) => b.innings === current.innings);
+      const bowler = current.bowlers.find((b) => b.name === last.bowler);
+      return `${teamOf(3 - current.innings)} are bowling. ${bowler.name} has ${bowler.overs} overs for ${bowler.runs} runs and ${plural(bowler.wickets, 'wicket')}.`;
+    }
+    case 'partnership': {
+      if (result) return `The match is over. ${result}.`;
+      const stand = partnership(balls.filter((b) => b.innings === current.innings));
+      return stand.balls ? `${teamOf(current.innings)}'s current partnership is ${plural(stand.runs, 'run')} from ${plural(stand.balls, 'ball')}.` : 'A new partnership has just begun.';
+    }
+    case 'overs_left': {
+      if (result) return `The match is over. ${result}.`;
+      const left = match.oversPerInnings * 6 - current.legalBalls;
+      const wholeOvers = Math.floor(left / 6);
+      return `${plural(left, 'ball')} left in the innings (${wholeOvers}.${left % 6} overs). ${teamOf(current.innings)} are ${current.runs}/${current.wickets} after ${current.overs}.`;
+    }
+    case 'summary': {
+      if (result) return `${result}.`;
+      const first = allInnings[0];
+      if (snap.chase) return `${teamOf(2)} are ${current.runs}/${current.wickets} after ${current.overs} overs, chasing ${target}. They need ${snap.chase.need} from ${plural(snap.chase.ballsLeft, 'ball')}. ${teamOf(1)} made ${first.runs}/${first.wickets}.`;
+      return `${teamOf(1)} are batting, ${current.runs}/${current.wickets} after ${current.overs} overs at ${current.runRate.toFixed(2)} an over.`;
     }
     case 'last_wicket': {
       const w = [...balls].reverse().find((b) => b.wicket);

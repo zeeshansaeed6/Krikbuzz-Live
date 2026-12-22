@@ -169,3 +169,19 @@ test('commentary is saved and pushed after the ball, and the ball itself is neve
   assert.equal((await Ball.findOne({ matchId: 'demo', seq: bowled.seq })).commentary, msg.text);
   c.ws.close();
 });
+
+test('keyword parser understands match-level questions', () => {
+  const t = (q) => ruleBasedParse(q).type;
+  assert.equal(t('which teams are playing'), 'teams');
+  assert.equal(t('Who is playing today?'), 'teams');
+  assert.equal(t('how many overs in the match'), 'teams');
+  assert.equal(t('who is batting now'), 'batting');
+  assert.equal(t("who's bowling?"), 'bowling');
+  assert.equal(t('what is the partnership'), 'partnership');
+  assert.equal(t('how many balls are left'), 'overs_left');
+  assert.equal(t('give me a match summary'), 'summary');
+  assert.equal(t('who is winning'), 'summary');
+  assert.equal(t('hello'), 'help');
+  assert.equal(t('who will win the match?'), 'unsupported');
+  assert.equal(t('who is the best bowler'), 'top_wicket_taker');
+});
