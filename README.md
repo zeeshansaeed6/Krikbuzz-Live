@@ -1,35 +1,82 @@
 # Krikbuzz Live
 
-A live cricket match centre: real-time scoreboard, ball-by-ball feed, over predictions, fan chat and an "Ask the match" assistant.
+A live cricket match centre. A demo match (`demo`) is always being played: one ball about every 2.5 seconds, looping forever. Fans see a scoreboard that is correct to the ball, a ball-by-ball feed with one line of commentary per delivery, over predictions with a leaderboard, live chat, and an "Ask the match" assistant.
 
-Stack: React + Vite + Tailwind (client), Node + Express + ws + MongoDB (server), Gemini for AI.
+Stack: React + Vite + Tailwind (client), Node + Express + `ws` + MongoDB/Mongoose (server), Gemini for the AI parts. In production one Node process serves the API, the WebSocket at `/ws` and the built client, so there is one link.
 
-## Run locally
+## Run it
 
 ```bash
-cp .env.example .env        # then edit values
+cp .env.example .env          # edit the values
 npm run install:all
-npm run build               # builds the client
-npm start                   # http://localhost:3000
+npm run build                 # builds the client into client/dist
+npm start                     # http://localhost:3000
 ```
 
-`GET /api/health` returns `{ "status": "ok" }`.
+With `MONGODB_URI` empty, the server starts a throwaway in-memory MongoDB (local development only; it is refused in production). With `GEMINI_API_KEY` empty, every AI feature uses its non-AI fallback, so the app still works.
 
-More docs arrive with each feature.
+For client development run `npm --prefix server run dev` and `npm --prefix client run dev` (Vite proxies `/api` and `/ws`).
 
-## Realtime
+### Environment variables
 
-Connect to `ws://<host>/ws?matchId=demo&since=<last seq>`.
+| Name | Purpose |
+|---|---|
+| `PORT` | HTTP port, default 3000 |
+| `MONGODB_URI` | MongoDB connection string (required in production) |
+| `JWT_SECRET` | Signs login tokens (required in production) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one admin account, created or updated on start |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | LLM for commentary, Ask and moderation |
+| `COMMENTARY_LLM_PER_MIN` | How many commentary lines per minute may use the LLM (the rest use templates) |
+| `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | Speed and length of the demo match |
 
-- Every ball arrives as `{"type":"ball","seq":n,...}`; `seq` only goes up.
-- With `since`, the server first sends every stored ball after that seq (in order), then a `{"type":"synced"}` message, then live balls. A ball is never sent twice and none is skipped.
-- Without `since` you only get live balls.
-- A `{"type":"resync"}` message means you were too far behind: reload `GET /api/matches/demo/scorecard`.
+## Tests
+
+```bash
+npm test                                   # unit and integration tests (in-memory MongoDB)
+BASE_URL=https://your-app npm --prefix server run test:contract   # contract tests against any running server
+BASE_URL=https://your-app npm --prefix server run load -- 50 40   # 50 WebSocket clients for 40 seconds
+```
+
+The load script checks that every client receives every ball with no gap and no duplicate, that delivery takes under one second (measured with a clock offset worked out from `/api/time`), and that 10 clients which drop and reconnect with their last `seq` catch up fully.
+
+## API
+
+Auth is `Authorization: Bearer <token>`.
+
+| Call | Notes |
+|---|---|
+| `GET /api/health` | `{ "status": "ok" }` |
+| `POST /api/auth/signup` `{email,password,name}` | Always creates a `fan`. Returns `{token,user}` |
+| `POST /api/auth/login` `{email,password}` | Returns `{token,user}` |
+| `GET /api/matches` | List of matches |
+| `GET /api/matches/:id/balls?since=<seq>` | Every ball after `seq`, oldest first |
+| `GET /api/matches/:id/scorecard` | Snapshot: the current match run's balls plus derived scorecard |
+| `POST /api/matches/:id/predictions` `{innings,over,bucket}` | `bucket` is `0-5`, `6-10` or `11+`. 409 if the over has started or you already predicted it |
+| `GET /api/matches/:id/predictions/mine` | The open over and your recent predictions |
+| `GET /api/matches/:id/leaderboard` | Points per fan |
+| `GET/POST /api/matches/:id/chat` | 429 over 5 messages per 10 s, 422 for abuse |
+| `POST /api/matches/:id/ask` `{question}` | `{answer}` |
+| `POST /api/matches/:id/simulate` | Admin only: bowls one extra ball |
+
+### WebSocket
+
+`ws://<host>/ws?matchId=demo&since=<last seq>`
+
+- `{"type":"ball","seq":n,...}`: every delivery; `seq` only goes up.
+- `{"type":"commentary","seq":n,"text":"..."}`: the AI line for a ball, sent a moment after the ball.
+- `{"type":"leaderboard","leaderboard":[...]}`: pushed after an over is scored.
+- `{"type":"chat","message":{...}}`: a new chat message.
+- `{"type":"synced"}`: replay finished, live balls follow. `{"type":"resync"}`: you were too far behind, reload the scorecard.
+
+## How it is built
+
+- **Balls** are stored with a `seq` that only grows, across loops and restarts (unique index on `matchId, seq`). The simulator rebuilds its state from stored balls on start, so a restart carries on where it stopped.
+- **Scoring maths** lives in one pure file, `server/src/services/score.js`. Overs count legal balls only (wides and no-balls do not). The browser imports the same file, so the server and every client agree.
+- **Predictions** lock when the first ball of the over is stored. One per fan per over is enforced by a unique index that includes an internal `loop` number (the demo match repeats). Each over is scored once.
+- **AI** is described in [WALKTHROUGH.md](WALKTHROUGH.md).
 
 ## Deploy
 
-One Docker image runs everything (API, `/ws` and the built client), so there is a single live link. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works).
+One Docker image runs everything. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works). `render.yaml` is included for Render.
 
-Set these environment variables on the host: `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`. `render.yaml` is included for Render.
-
-Free hosts put idle services to sleep. Point an uptime monitor at `/api/health` every 5 minutes so the demo match keeps running; balls continue from the last stored `seq` after any restart.
+Set `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `GEMINI_API_KEY` on the host. Free hosts put idle services to sleep: point an uptime monitor at `/api/health` every 5 minutes so the demo match keeps going. Balls continue from the last stored `seq` after any restart.
