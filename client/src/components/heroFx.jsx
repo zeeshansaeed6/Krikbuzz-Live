@@ -68,17 +68,13 @@ export function MagneticText({ text, className = '' }) {
   );
 }
 
-// One pointer listener on the hero: moves the flashlight and pushes the magnetic letters.
+// One pointer listener on the hero: pushes the magnetic letters.
 export function usePointerFx(ref) {
   useEffect(() => {
     const el = ref.current;
     if (!el || reduced() || !window.matchMedia('(pointer: fine)').matches) return undefined;
     const letters = () => [...el.querySelectorAll('[data-mag]')];
     const move = (e) => {
-      const box = el.getBoundingClientRect();
-      el.style.setProperty('--mx', `${e.clientX - box.left}px`);
-      el.style.setProperty('--my', `${e.clientY - box.top}px`);
-      el.style.setProperty('--light', '1');
       letters().forEach((l) => {
         const r = l.getBoundingClientRect();
         const dx = r.left + r.width / 2 - e.clientX;
@@ -89,7 +85,6 @@ export function usePointerFx(ref) {
       });
     };
     const leave = () => {
-      el.style.setProperty('--light', '0');
       letters().forEach((l) => { l.style.transform = ''; });
     };
     el.addEventListener('pointermove', move);
