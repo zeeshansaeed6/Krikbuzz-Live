@@ -17,7 +17,7 @@ await simulator.init();
 
 const llm = createGemini({ apiKey: config.geminiKey, model: config.geminiModel });
 const hub = createHub();
-wireBallEvents({ simulator, hub });
+wireBallEvents({ simulator, hub, llm, commentaryPerMinute: config.commentaryPerMinute });
 await scorePending('demo'); // catch up on any over that finished while the server was down
 simulator.start();
 
