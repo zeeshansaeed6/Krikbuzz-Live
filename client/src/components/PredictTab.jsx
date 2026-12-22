@@ -49,7 +49,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
         <AuthForm reason="You need an account to predict and to see your points." />
       ) : (
         <section aria-label="Predict the next over" className="panel p-4">
-          <h2 className="text-[16px] font-semibold">Runs in the next over</h2>
+          <h2 className="text-[21px] font-bold leading-tight">Runs in the next over</h2>
           {!mine ? (
             <div className="skeleton mt-3 h-20" aria-label="Loading" />
           ) : !next ? (
@@ -73,7 +73,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
                       onClick={() => pick(b)}
                       disabled={busy || !!already}
                       aria-pressed={chosen}
-                      className={`num h-16 rounded-md border text-[24px] font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed ${
+                      className={`num h-16 rounded-md border text-[24px] font-semibold disabled:cursor-not-allowed ${
                         chosen ? 'border-field bg-field text-white' : already ? 'border-rule bg-ground text-ink-3' : 'border-rule-strong bg-paper hover:border-field hover:text-field'
                       }`}
                     >
@@ -91,7 +91,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
 
       {token && mine?.predictions.length > 0 && (
         <section aria-label="Your predictions" className="panel">
-          <h2 className="border-b border-rule px-4 py-2.5 text-[15px] font-semibold">Your predictions</h2>
+          <h2 className="border-b border-rule px-4 py-2.5 text-[21px] font-bold leading-tight">Your predictions</h2>
           <ul>
             {mine.predictions.map((p) => (
               <li key={`${p.loop}-${p.innings}-${p.over}`} className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2 text-[14px] last:border-0">

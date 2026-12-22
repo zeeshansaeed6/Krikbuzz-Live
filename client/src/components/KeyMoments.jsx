@@ -7,7 +7,7 @@ export function KeyMoments({ balls }) {
   if (!moments.length) return null;
   return (
     <section aria-label="Key moments">
-      <h2 className="mb-2 text-[15px] font-semibold">Key moments</h2>
+      <h2 className="mb-2 text-[21px] font-bold leading-tight">Key moments</h2>
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
         {moments.map((b) => (
           <li key={b.seq} className="panel flex w-[210px] shrink-0 items-center gap-3 px-3 py-2.5">

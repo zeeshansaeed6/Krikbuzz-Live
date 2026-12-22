@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 
 export const inputClass = 'h-10 w-full rounded-md border border-rule-strong bg-paper px-3 text-[15px] text-ink placeholder:text-ink-3 focus-visible:border-field';
-export const primaryButton = 'h-10 rounded-md bg-field px-4 text-[15px] font-semibold text-white transition hover:bg-field-deep active:scale-[0.97] disabled:opacity-50';
+export const primaryButton = 'h-10 rounded-md bg-field px-4 text-[15px] font-semibold text-white hover:bg-field-deep disabled:opacity-50';
 
 export function AuthForm({ reason }) {
   const { login, signup } = useAuth();
@@ -27,7 +27,7 @@ export function AuthForm({ reason }) {
 
   return (
     <form onSubmit={onSubmit} className="panel p-4" aria-labelledby="auth-title">
-      <h2 id="auth-title" className="text-[16px] font-semibold">{mode === 'signup' ? 'Create an account' : 'Log in'}</h2>
+      <h2 id="auth-title" className="text-[21px] font-bold leading-tight">{mode === 'signup' ? 'Create an account' : 'Log in'}</h2>
       <p className="mt-0.5 text-[14px] text-ink-3">{reason}</p>
 
       {mode === 'signup' && (
