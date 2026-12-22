@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { api } from '../api';
 import { Button, Card } from '../components';
-import { useTheme } from '../theme';
+import { fonts, useTheme } from '../theme';
 
 const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'What is a googly?', 'Explain the LBW rule'];
 
@@ -35,7 +35,7 @@ export function AskScreen() {
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
         {thread.length === 0 ? (
           <View>
-            <Text style={{ color: t.ink, fontSize: 18, fontWeight: '700' }}>Ask about the match or the game</Text>
+            <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 28, letterSpacing: 0.3 }}>Ask about the match or the game</Text>
             <Text style={{ color: t.ink2, marginTop: 4, marginBottom: 12 }}>Match figures come from the ball data. Other cricket questions are answered from general knowledge.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {SUGGESTIONS.map((s) => (

@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { AuthForm } from '../AuthForm';
 import { Button, Card, H2 } from '../components';
-import { useTheme } from '../theme';
+import { fonts, useTheme } from '../theme';
 
 const BUCKETS = ['0-5', '6-10', '11+'];
 
@@ -12,7 +12,7 @@ function Leaderboard({ rows, me }) {
   const t = useTheme();
   return (
     <Card>
-      <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15, padding: 14, borderBottomWidth: 1, borderColor: t.rule }}>Leaderboard</Text>
+      <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 22, padding: 14, borderBottomWidth: 1, borderColor: t.rule }}>Leaderboard</Text>
       {rows.length === 0 ? <Text style={{ color: t.ink3, padding: 14 }}>No scores yet. Points are added when an over ends.</Text>
         : rows.map((r) => (
           <View key={r.userId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderColor: t.rule, backgroundColor: r.userId === me ? t.fieldTint : 'transparent' }}>
