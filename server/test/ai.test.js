@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
 import { Ball } from '../src/models/Ball.js';
 import { templateLine, isGrounded, buildCommentary, createBudget } from '../src/services/commentary.js';
-import { ruleBasedParse, validatePlan, REFUSAL, OFF_TOPIC } from '../src/services/ask.js';
+import { ruleBasedParse, validatePlan, REFUSAL, OFF_TOPIC, KNOWLEDGE_DOWN } from '../src/services/ask.js';
 import { computeInnings } from '../src/services/score.js';
 
 const ball = (o = {}) => ({ seq: 5, label: '0.3', over: 1, ball: 3, legal: true, runs: 4, batRuns: 4, extraRuns: 0, extraType: null, wicket: false, dismissal: null, batter: 'R. Menon', bowler: 'Y. Patil', totalRuns: 20, totalWickets: 1, totalLegalBalls: 3, ...o });
@@ -211,5 +211,10 @@ test('off-topic, match-data and failing knowledge calls are handled', async () =
   assert.equal((await ask('capital of France?', { type: 'unsupported' })).answer, OFF_TOPIC);
   llmText = 'MATCH_QUESTION';
   assert.equal((await ask('who will win?', { type: 'cricket' })).answer, REFUSAL);
-  assert.equal((await ask('what is a yorker?', 'fail')).answer, REFUSAL);
+  // A failing model must not call a valid question unanswerable, and common terms still get an answer.
+  assert.equal((await ask('who invented test cricket?', 'fail')).answer, KNOWLEDGE_DOWN);
+  const g = await ask('what is a googly?', 'fail');
+  assert.equal(g.source, 'cricket-ai');
+  assert.match(g.answer, /leg-spinner/);
+  assert.doesNotMatch(REFUSAL, /googly/);
 });

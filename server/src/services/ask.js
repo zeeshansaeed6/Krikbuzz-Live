@@ -11,9 +11,28 @@ const PLAYERS = TEAMS.flatMap((t) => t.players);
 export const QUERY_TYPES = ['top_scorer', 'top_wicket_taker', 'score', 'run_rate', 'wickets', 'boundaries', 'extras', 'player', 'highest_over', 'over_runs', 'target', 'last_wicket',
   'teams', 'captains', 'squad', 'batting', 'bowling', 'partnership', 'overs_left', 'summary', 'help', 'cricket'];
 
-export const REFUSAL = "I can help with cricket: this match's data, or general cricket questions like rules, players and records. I can't answer that one. Try \"who is batting\", \"what is a googly\" or \"how many sixes\".";
+export const REFUSAL = "I can help with cricket: this match's data, or general cricket questions like rules, players and records. I can't answer that one. Try \"who is batting\", \"what is the score\" or \"how many sixes\".";
 export const OFF_TOPIC = "I only answer cricket questions. Ask about this match, or about the game, its rules, players and records.";
-export const KNOWLEDGE_DOWN = "The cricket knowledge assistant is not available right now. Match questions like the score, who is batting or how many sixes still work.";
+// Short answers for the terms people ask first. They work when the LLM is down or over its quota.
+const GLOSSARY = [
+  [/\bgoogly\b/, 'A googly is a delivery bowled by a leg-spinner that turns the other way: into a right-handed batter instead of away. It is bowled with a wrist action that hides the change, so the batter reads it as a normal leg break.'],
+  [/\blbw\b|leg before/, 'LBW means leg before wicket. A batter is out if the ball would have hit the stumps but hits the pad or body first, provided it did not pitch outside leg stump and the batter was not hit outside off stump while playing a shot.'],
+  [/\byorker\b/, 'A yorker is a ball pitched right at the batter\'s toes or the crease. It is hard to hit and often bowled at the end of an innings.'],
+  [/\bdoosra\b/, 'The doosra is an off-spinner\'s delivery that turns away from a right-handed batter, the opposite of a normal off break, with no visible change of action.'],
+  [/\bbouncer\b/, 'A bouncer is a short-pitched ball that rises to head height or above. Most formats limit how many a bowler may bowl in an over.'],
+  [/\bmaiden\b/, 'A maiden is an over in which the batting side scores no runs off the bat and no wides or no-balls.'],
+  [/hat-?trick/, 'A hat-trick is three wickets in three consecutive balls by one bowler.'],
+  [/\bpowerplay\b/, 'The powerplay is the opening stretch of a limited-overs innings where only a few fielders may stand outside the inner circle. It is the first 6 overs in T20 and the first 10 in a 50-over game.'],
+  [/free hit/, 'A free hit is the ball after a no-ball for overstepping. The batter cannot be dismissed on it except by run out.'],
+  [/\bduck\b/, 'A duck is a score of zero by a batter who is out. A golden duck means out on the first ball faced.'],
+  [/\bno.?ball\b/, 'A no-ball is an illegal delivery, for example overstepping the crease. It adds a run, must be bowled again, and gives the batter a free hit in limited-overs games.'],
+  [/\bwide\b/, 'A wide is a ball bowled too far from the batter to be hit. It adds a run to the total and must be bowled again.'],
+  [/follow.?on/, 'In a Test, if the team batting second finishes far behind on the first innings, the other captain can make them bat again straight away. That is the follow-on.'],
+  [/duckworth|\bdls\b/, 'The Duckworth-Lewis-Stern method sets a fair target when rain cuts a limited-overs match short. It weighs the overs left and the wickets in hand.'],
+  [/\bdrs\b|decision review/, 'DRS is the Decision Review System. Teams can ask the third umpire to check a decision using ball tracking, edge detection and replays. Each side has a limited number of reviews.'],
+];
+
+export const KNOWLEDGE_DOWN = "The cricket knowledge assistant is busy right now. Try the question again in a minute. Match questions like the score, who is batting or how many sixes still work.";
 
 // ---------- 1. understand ----------
 
@@ -302,6 +321,9 @@ export function answerFor(plan, snap) {
 export async function askTheMatch({ question, llm, oversPerInnings, matchId }) {
   const { plan, source } = await understand(question, llm, oversPerInnings);
   if (plan.type === 'unsupported' || plan.type === 'cricket') {
+    const q = question.toLowerCase();
+    const known = GLOSSARY.find(([re]) => re.test(q));
+    if (known && !llm?.enabled) return { answer: known[1], query: plan, source: 'cricket-ai' };
     if (!llm?.enabled) return { answer: plan.type === 'cricket' ? KNOWLEDGE_DOWN : REFUSAL, query: plan, source };
     try {
       // One retry: a slow first call is common and the answer is worth a second go.
@@ -309,7 +331,10 @@ export async function askTheMatch({ question, llm, oversPerInnings, matchId }) {
       return { answer, query: plan, source: general ? 'cricket-ai' : source };
     } catch (err) {
       console.warn('ask: cricket knowledge unavailable:', err.message);
-      return { answer: plan.type === 'cricket' ? KNOWLEDGE_DOWN : REFUSAL, query: plan, source };
+      if (known) return { answer: known[1], query: plan, source: 'cricket-ai' };
+      if (/\bwill\b.*\bwin\b|predict|forecast/.test(q)) return { answer: REFUSAL, query: plan, source }; // never answerable, so do not say "try again"
+      // The question may be fine; the model is not. Say that, instead of calling the question unanswerable.
+      return { answer: KNOWLEDGE_DOWN, query: plan, source };
     }
   }
   if (plan.type === 'unknown_player') return { answer: `I don't have a player called "${plan.params.asked}" in this match.`, query: plan, source };
