@@ -1,0 +1,10 @@
+import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// .env lives at the repo root so client and server share one file.
+dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.env') });
+
+export const config = {
+  port: Number(process.env.PORT) || 3000,
+};
