@@ -1,21 +1,31 @@
 import { Ball } from '../models/Ball.js';
 
 // ---- Plain template line: always available, built only from the ball's own fields ----
+// The row above already says who bowled to whom, so these add the shot or the moment instead.
 
-const PLAIN = ['pushed', 'worked', 'nudged', 'guided', 'tapped'];
 const pick = (list, seq) => list[seq % list.length];
+const surname = (name) => name.split(' ').slice(1).join(' ') || name;
+
+const DOT = ['Defended back down the pitch.', 'Beaten outside off stump.', 'Straight to the fielder, no run.', 'Left alone outside off.', 'Watchful, with nothing to hit.'];
+const ONE = ['Worked into the gap for a single.', 'Pushed away for one to rotate the strike.', 'Nudged to the leg side, they take one.'];
+const TWO = ['Placed into the gap, and they come back for two.', 'Good running, two runs.'];
+const THREE = ['Three runs. The fielder cuts it off just short of the rope.'];
+const FOUR = ['finds the gap and it races away.', 'cracks it past the fielder.', 'drives it along the ground to the rope.'];
+const SIX = ['launches it over the rope.', 'picks the length and clears the boundary.', 'sends it into the stands.'];
 
 export function templateLine(b) {
-  const who = `${b.batter} against ${b.bowler}`;
-  if (b.wicket) return `OUT! ${b.batter} is ${b.dismissal} off ${b.bowler}. It is ${b.totalRuns} for ${b.totalWickets}.`;
-  if (b.extraType === 'wide') return `Wide from ${b.bowler}, ${b.extraRuns} to the total.`;
-  if (b.extraType === 'noball') return `No-ball from ${b.bowler}${b.batRuns ? `, and ${b.batRuns} off the bat` : ''}.`;
-  if (b.extraType === 'bye') return `${b.extraRuns} bye${b.extraRuns > 1 ? 's' : ''} as it beats everyone.`;
-  if (b.extraType === 'legbye') return `${b.extraRuns} leg bye${b.extraRuns > 1 ? 's' : ''} off the pads.`;
-  if (b.batRuns === 6) return `SIX! ${b.batter} sends ${b.bowler} high over the boundary.`;
-  if (b.batRuns === 4) return `FOUR! ${b.batter} finds the gap off ${b.bowler}.`;
-  if (b.batRuns === 0) return `Dot ball. ${who}, no run.`;
-  return `${b.batter} ${pick(PLAIN, b.seq)} it for ${b.batRuns === 1 ? 'a single' : `${b.batRuns} runs`}.`;
+  const who = surname(b.batter);
+  if (b.wicket) return `OUT! ${b.batter} is ${b.dismissal}${b.dismissal === 'run out' ? '' : `, ${surname(b.bowler)} strikes`}. ${b.totalRuns} for ${b.totalWickets}.`;
+  if (b.extraType === 'wide') return pick([`Too wide from ${surname(b.bowler)}, the umpire signals it.`, 'Wide down the leg side.'], b.seq);
+  if (b.extraType === 'noball') return `No-ball from ${surname(b.bowler)}${b.batRuns ? `, and ${who} makes the most of it.` : '. Free hit next ball.'}`;
+  if (b.extraType === 'bye') return 'Beats the batter and the keeper, they run the byes.';
+  if (b.extraType === 'legbye') return 'Off the pad and away for leg byes.';
+  if (b.batRuns === 6) return `SIX! ${who} ${pick(SIX, b.seq)}`;
+  if (b.batRuns === 4) return `FOUR! ${who} ${pick(FOUR, b.seq)}`;
+  if (b.batRuns === 3) return pick(THREE, b.seq);
+  if (b.batRuns === 2) return pick(TWO, b.seq);
+  if (b.batRuns === 1) return pick(ONE, b.seq);
+  return pick(DOT, b.seq);
 }
 
 // ---- Grounding check: the LLM may only use numbers that are in the ball data ----
