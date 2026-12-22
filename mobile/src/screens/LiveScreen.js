@@ -1,7 +1,9 @@
-import { FlatList, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { BallMark, Card, Chip, H2, TeamCrest, num } from '../components';
 import { ballKind, ballSentence } from '../format';
 import { fonts, useTheme } from '../theme';
+import { ScorecardView } from './ScorecardView';
 
 function TeamRow({ team, index, inn, batting }) {
   const t = useTheme();
@@ -151,9 +153,8 @@ function Performers({ snap, info }) {
   );
 }
 
-export function LiveScreen({ snap, info, onRefresh }) {
+function LiveFeed({ snap, info, onRefresh }) {
   const t = useTheme();
-  if (!snap || !info) return <View style={{ padding: 16 }}><Card style={{ height: 220 }} /></View>;
   const feed = [...snap.balls].reverse().slice(0, 60);
   return (
     <FlatList
@@ -183,5 +184,33 @@ export function LiveScreen({ snap, info, onRefresh }) {
         </View>
       )}
     />
+  );
+}
+
+const VIEWS = [['live', 'Live'], ['card', 'Scorecard']];
+
+// Segmented control above the match views, so the bottom tabs stay at four.
+function Segmented({ value, onChange }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: t.ruleStrong }}>
+      {VIEWS.map(([key, label]) => (
+        <Pressable key={key} onPress={() => onChange(key)} accessibilityRole="tab" accessibilityState={{ selected: value === key }} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: value === key ? t.field : 'transparent' }}>
+          <Text style={{ color: value === key ? t.field : t.ink3, fontWeight: value === key ? '700' : '500', fontSize: 14 }}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function LiveScreen({ snap, info, onRefresh }) {
+  const [view, setView] = useState('live');
+  if (!snap || !info) return <View style={{ padding: 16 }}><Card style={{ height: 220 }} /></View>;
+  return (
+    <View style={{ flex: 1 }}>
+      <Segmented value={view} onChange={setView} />
+      {view === 'live' && <LiveFeed snap={snap} info={info} onRefresh={onRefresh} />}
+      {view === 'card' && <ScorecardView snap={snap} info={info} />}
+    </View>
   );
 }
