@@ -6,13 +6,13 @@ export function createGemini({ apiKey, model = 'gemini-3.5-flash-lite', fetchImp
     enabled: Boolean(apiKey),
 
     // Returns the model's text. Throws on timeout, HTTP error, empty or blocked reply.
-    async generate({ system, prompt, json = false, timeoutMs = 4000, temperature = 0.2 }) {
+    async generate({ system, prompt, json = false, timeoutMs = 4000, temperature = 0.2, maxTokens = 300 }) {
       if (!apiKey) throw new Error('LLM not configured');
       const body = {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature,
-          maxOutputTokens: 300,
+          maxOutputTokens: maxTokens,
           ...(json ? { responseMimeType: 'application/json' } : {}),
           ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}), // faster, cheaper
         },

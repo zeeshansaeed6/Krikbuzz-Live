@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
 import { Ball } from '../src/models/Ball.js';
 import { templateLine, isGrounded, buildCommentary, createBudget } from '../src/services/commentary.js';
-import { ruleBasedParse, validatePlan, REFUSAL } from '../src/services/ask.js';
+import { ruleBasedParse, validatePlan, REFUSAL, OFF_TOPIC } from '../src/services/ask.js';
 import { computeInnings } from '../src/services/score.js';
 
 const ball = (o = {}) => ({ seq: 5, label: '0.3', over: 1, ball: 3, legal: true, runs: 4, batRuns: 4, extraRuns: 0, extraType: null, wicket: false, dismissal: null, batter: 'R. Menon', bowler: 'Y. Patil', totalRuns: 20, totalWickets: 1, totalLegalBalls: 3, ...o });
@@ -81,7 +81,8 @@ test('plans from the LLM are validated: unknown types, bad innings and bad playe
 // ---------- ask: end to end against stored balls ----------
 
 let t, llmPlan;
-const fakeLlm = { enabled: true, generate: async () => { if (llmPlan === 'fail') throw new Error('down'); return JSON.stringify(llmPlan); } };
+let llmText = 'NOT_CRICKET';
+const fakeLlm = { enabled: true, generate: async (o) => { if (llmPlan === 'fail') throw new Error('down'); return o.json ? JSON.stringify(llmPlan) : llmText; } };
 before(async () => {
   t = await startTestServer({ llm: fakeLlm, askLimit: { max: 1000, windowMs: 1000 } });
   for (let i = 0; i < 50; i++) await t.simulator.bowl();
@@ -127,8 +128,9 @@ test('counts: sixes, wides and over runs match the database', async () => {
 });
 
 test('refuses what the data cannot answer: predictions, other matches, nonsense', async () => {
-  assert.equal((await ask('who will win tomorrow?', { type: 'unsupported' })).answer, REFUSAL);
-  assert.equal((await ask('what is the capital of France', { type: 'unsupported' })).answer, REFUSAL);
+  llmText = 'NOT_CRICKET';
+  assert.equal((await ask('who will win tomorrow?', { type: 'unsupported' })).answer, OFF_TOPIC);
+  assert.equal((await ask('what is the capital of France', { type: 'unsupported' })).answer, OFF_TOPIC);
   assert.equal((await ask('who will win the match?', 'fail')).answer, REFUSAL); // keyword fallback also refuses
 });
 
@@ -193,4 +195,21 @@ test('keyword parser understands captain and squad questions', () => {
   assert.equal(ruleBasedParse('list all players of Harbor Hawks').params.team, 1);
   assert.equal(ruleBasedParse('playing XI of DL').params.team, 2);
   assert.equal(validatePlan({ type: 'squad', params: { team: 7 } }, 5), null);
+});
+
+test('general cricket questions get a labelled knowledge answer, not match data', async () => {
+  llmText = 'A googly is a delivery bowled by a leg spinner that turns the other way, into a right-handed batter.';
+  const r = await ask('what is a googly?', { type: 'cricket', params: {} });
+  assert.equal(r.source, 'cricket-ai');
+  assert.match(r.answer, /googly/i);
+  llmText = '**Bold** answer with `code`';
+  assert.equal((await ask('lbw rule?', { type: 'cricket' })).answer, 'Bold answer with code');
+});
+
+test('off-topic, match-data and failing knowledge calls are handled', async () => {
+  llmText = 'NOT_CRICKET';
+  assert.equal((await ask('capital of France?', { type: 'unsupported' })).answer, OFF_TOPIC);
+  llmText = 'MATCH_QUESTION';
+  assert.equal((await ask('who will win?', { type: 'cricket' })).answer, REFUSAL);
+  assert.equal((await ask('what is a yorker?', 'fail')).answer, REFUSAL);
 });

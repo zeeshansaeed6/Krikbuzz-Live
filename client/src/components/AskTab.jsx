@@ -6,7 +6,15 @@ import { inputClass, primaryButton } from './AuthForm.jsx';
 // Voice uses the browser's own speech recognition and speech synthesis (Chrome, Edge, Safari).
 const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
-const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'How many balls are left?'];
+const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'How many balls are left?', 'What is a googly?', 'Explain the LBW rule'];
+
+// The voice endpoint takes up to 300 characters, so cut at a sentence end.
+const spoken = (text) => {
+  if (text.length <= 300) return text;
+  const cut = text.slice(0, 300);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.'));
+  return end > 60 ? cut.slice(0, end + 1) : cut;
+};
 
 export function AskTab({ matchId = 'demo' }) {
   const { token } = useAuth();
@@ -42,9 +50,9 @@ export function AskTab({ matchId = 'demo' }) {
     setQuestion('');
     setThread((t) => [...t, { question: text }]);
     try {
-      const { answer } = await api(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question: text } });
-      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
-      if (speak) say(answer);
+      const { answer, source } = await api(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question: text } });
+      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer, general: source === 'cricket-ai' } : x)));
+      if (speak) say(spoken(answer));
     } catch (e) {
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: e.message } : x)));
     } finally {
@@ -80,7 +88,12 @@ export function AskTab({ matchId = 'demo' }) {
           thread.map((t, i) => (
             <div key={i}>
               <p className="text-[14px] font-semibold">{t.question}</p>
-              {t.answer ? <p className="mt-0.5 text-[14px] text-ink-2">{t.answer}</p>
+              {t.answer ? (
+                <>
+                  <p className="mt-0.5 text-[14px] text-ink-2">{t.answer}</p>
+                  {t.general && <p className="mt-1 text-[12px] text-ink-3">General cricket knowledge, not from this match's data.</p>}
+                </>
+              )
                 : t.error ? <p role="alert" className="mt-0.5 text-[14px] text-leather">{t.error}</p>
                 : <div className="skeleton mt-1.5 h-4 w-48" aria-label="Working on it" />}
             </div>
