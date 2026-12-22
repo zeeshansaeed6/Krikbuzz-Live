@@ -75,6 +75,10 @@ Auth is `Authorization: Bearer <token>`.
 - **Predictions** lock when the first ball of the over is stored. One per fan per over is enforced by a unique index that includes an internal `loop` number (the demo match repeats). Each over is scored once.
 - **AI** is described in [WALKTHROUGH.md](WALKTHROUGH.md).
 
+## Offline scorecard and wicket alerts
+
+The client is an installable PWA. A service worker keeps the last scorecard so the page opens and shows it with no network (live data is never cached). For wicket push notifications run `npx web-push generate-vapid-keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`). Without them the "Wicket alerts" button is hidden. A notification is skipped while the app is open and visible.
+
 ## Running two instances (Redis)
 
 Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Every outgoing message (balls, commentary, chat, leaderboard) is published to Redis and each instance delivers it to its own sockets, so a fan gets everything whichever instance they are connected to, and reconnect replay works against either instance. If two instances ever bowl at the same moment, the unique `(matchId, seq)` index refuses the second ball and that instance reloads its state and tries again. Without `REDIS_URL` an in-process bus is used.

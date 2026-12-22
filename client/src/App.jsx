@@ -8,6 +8,7 @@ import { PlayerTables } from './components/PlayerTables.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
 import { PredictTab } from './components/PredictTab.jsx';
 import { ChatTab } from './components/ChatTab.jsx';
+import { AlertsToggle } from './components/AlertsToggle.jsx';
 import { AskTab } from './components/AskTab.jsx';
 import { BottomNav, PanelTabs } from './components/Tabs.jsx';
 
@@ -26,12 +27,15 @@ export function App() {
       <ConnectionBanner status={status} error={error} onRetry={reload} />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <h1 className="font-display text-2xl font-bold tracking-wide"><span className="text-accent">Krik</span>buzz Live</h1>
-        {user && (
-          <p className="flex items-center gap-3 text-sm text-muted">
-            <span className="max-w-32 truncate">{user.name}</span>
-            <button onClick={logout} className="rounded border border-line px-2 py-1 hover:text-ink">Log out</button>
-          </p>
-        )}
+        <div className="flex items-start gap-3 text-sm text-muted">
+          <AlertsToggle />
+          {user && (
+            <p className="flex items-center gap-3 py-1">
+              <span className="max-w-24 truncate">{user.name}</span>
+              <button onClick={logout} className="rounded border border-line px-2 py-1 hover:text-ink">Log out</button>
+            </p>
+          )}
+        </div>
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-4 px-4 lg:grid-cols-[1fr_380px]">
