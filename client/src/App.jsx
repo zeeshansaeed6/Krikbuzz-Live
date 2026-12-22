@@ -53,8 +53,8 @@ export function App() {
             )}
             {user && (
               <p className="flex items-center gap-3 pt-1">
-                <span className="max-w-24 truncate">{user.name}</span>
-                <button onClick={logout} className="font-medium text-field hover:underline">Log out</button>
+                <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
+                <button onClick={logout} className="shrink-0 font-medium text-field hover:underline">Log out</button>
               </p>
             )}
           </div>
