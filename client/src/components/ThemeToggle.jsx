@@ -1,27 +1,16 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { wipeTheme } from '../lib/themeWipe.js';
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme || 'light');
   const dark = theme === 'dark';
   const flip = (e) => {
     const next = dark ? 'light' : 'dark';
-    const apply = () => {
+    wipeTheme(e, () => {
       document.documentElement.dataset.theme = next;
       localStorage.setItem('theme', next);
       flushSync(() => setTheme(next));
-    };
-    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
-    // The new theme spreads out from the button like ink.
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    document.startViewTransition(apply).ready.then(() => {
-      document.documentElement.animate(
-        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 650, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' },
-      );
     });
   };
   return (
