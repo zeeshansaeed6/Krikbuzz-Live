@@ -11,6 +11,7 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
   adminEmail: process.env.ADMIN_EMAIL || '',
   adminPassword: process.env.ADMIN_PASSWORD || '',
+  adminTotpSecret: process.env.ADMIN_TOTP_SECRET || '', // base32; when set, the admin must also give a 6-digit code
   geminiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   elevenKey: process.env.ELEVENLABS_API_KEY || '',
@@ -26,4 +27,4 @@ export const config = {
   oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
 };
 
-if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) throw new Error('JWT_SECRET is required in production');
+if (process.env.NODE_ENV === 'production' && (process.env.JWT_SECRET || '').length < 32) throw new Error('JWT_SECRET is required in production and must be at least 32 characters');
