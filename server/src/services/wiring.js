@@ -1,4 +1,7 @@
 import { leaderboard, scorePending } from './predictions.js';
+import { Ball } from '../models/Ball.js';
+import { battingTeam } from './matchData.js';
+import { buildSummary, saveSummary } from './summary.js';
 import { buildCommentary, createBudget, saveCommentary } from './commentary.js';
 
 const overJustFinished = (b) => (b.legal && b.totalLegalBalls % 6 === 0) || b.inningsEnd;
@@ -25,6 +28,17 @@ export function wireBallEvents({ simulator, hub, llm, commentaryPerMinute = 8 })
       .catch((err) => console.error('commentary failed:', err.message))
       .finally(() => commentaryJobs.delete(job));
     commentaryJobs.add(job);
+
+    if (ball.inningsEnd) {
+      const job = (async () => {
+        const balls = (await Ball.find({ matchId: ball.matchId, loop: ball.loop, innings: ball.innings }).sort({ seq: 1 })).map((b) => b.toObject());
+        const summary = await saveSummary(ball.matchId, ball.loop, ball.innings, await buildSummary(balls, battingTeam(ball.innings).name, { llm }));
+        hub.broadcast(ball.matchId, { type: 'summary', summary });
+      })()
+        .catch((err) => console.error('summary failed:', err.message))
+        .finally(() => commentaryJobs.delete(job));
+      commentaryJobs.add(job);
+    }
 
     if (overJustFinished(ball)) {
       background(async () => {
