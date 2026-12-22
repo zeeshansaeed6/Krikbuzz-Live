@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
-import { BallMark, Card, Chip, H2, TeamCrest, num } from '../components';
+import { BallMark, Card, Chip, H2, ShareButton, TeamCrest, num } from '../components';
 import { ballKind, ballSentence } from '../format';
 import { fonts, useTheme } from '../theme';
 import { ChatView } from './ChatView';
@@ -78,7 +78,7 @@ function Scoreboard({ snap, info }) {
   );
 }
 
-function KeyMoments({ balls }) {
+function KeyMoments({ balls, title }) {
   const t = useTheme();
   const moments = balls.filter((b) => ['wicket', 'four', 'six'].includes(ballKind(b))).slice(-8).reverse();
   if (!moments.length) return null;
@@ -87,13 +87,14 @@ function KeyMoments({ balls }) {
       <H2>Key moments</H2>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {moments.map((b) => (
-          <Card key={b.seq} style={{ width: 210, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+          <Card key={b.seq} style={{ width: 260, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
             <BallMark ball={b} />
             <View style={{ flex: 1 }}>
               <Text style={[num, { color: t.ink3, fontSize: 12 }]}>{b.label}</Text>
               <Text numberOfLines={1} style={{ color: t.ink, fontWeight: '600', fontSize: 13 }}>{b.wicket ? `${b.batter} ${b.dismissal}` : `${b.batter} hits ${b.batRuns === 6 ? 'a six' : 'a four'}`}</Text>
               <Text numberOfLines={1} style={{ color: t.ink3, fontSize: 12 }}>off {b.bowler}</Text>
             </View>
+            <ShareButton ball={b} title={title} />
           </Card>
         ))}
       </ScrollView>
@@ -171,7 +172,7 @@ function LiveFeed({ snap, info, onRefresh }) {
           <Scoreboard snap={snap} info={info} />
           <Performers snap={snap} info={info} />
           <RunsByOver snap={snap} info={info} />
-          <KeyMoments balls={snap.balls} />
+          <KeyMoments balls={snap.balls} title={info.title} />
           <View style={{ marginTop: 20 }}><H2>Ball by ball</H2></View>
         </View>
       }
@@ -184,6 +185,7 @@ function LiveFeed({ snap, info, onRefresh }) {
             <Text style={{ color: t.ink, fontWeight: '600', fontSize: 14 }}>{ballSentence(b)}</Text>
             {b.commentary ? <Text style={{ color: t.ink2, fontSize: 14, marginTop: 2 }}>{b.commentary}</Text> : null}
           </View>
+          {['wicket', 'four', 'six'].includes(ballKind(b)) && <ShareButton ball={b} title={info.title} />}
         </View>
       )}
     />

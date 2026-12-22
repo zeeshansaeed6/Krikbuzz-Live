@@ -1,5 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
-import { ballKind, ballSymbol } from './format';
+import { Pressable, Share, Text, View } from 'react-native';
+import { ballKind, ballSentence, ballSymbol } from './format';
 import { fonts, useTheme } from './theme';
 
 export const num = { fontVariant: ['tabular-nums'] };
@@ -71,5 +71,16 @@ export function Banner({ status, error, onRetry }) {
       <Text style={{ color: status === 'error' ? '#fff' : t.ink, flex: 1, fontSize: 13 }}>{text}</Text>
       {status === 'error' && <Pressable onPress={onRetry}><Text style={{ color: status === 'error' ? '#fff' : t.field, fontWeight: '700' }}>Try again</Text></Pressable>}
     </View>
+  );
+}
+
+// Opens the phone's share sheet with a one-line summary of a ball.
+export function ShareButton({ ball, title }) {
+  const t = useTheme();
+  const share = () => Share.share({ message: `${ballSentence(ball)} (${ball.totalRuns}/${ball.totalWickets}, over ${ball.label}). ${title} on Krikbuzz Live.` }).catch(() => {});
+  return (
+    <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={`Share: ${ballSentence(ball)}`} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+      <Text style={{ color: t.field, fontWeight: '700', fontSize: 12 }}>Share</Text>
+    </Pressable>
   );
 }
