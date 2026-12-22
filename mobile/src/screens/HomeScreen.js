@@ -2,7 +2,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { TeamCrest } from '../components';
 import { fonts, useTheme } from '../theme';
 
-export function HomeScreen({ snap, info, user, onGuest, onLogin, onPredict, onTab }) {
+export function HomeScreen({ snap, info, user, onGuest, onLogin, onPredict, onTab, alerts }) {
   const t = useTheme();
   const idx = snap ? snap.innings.length - 1 : -1;
   const first = user?.name?.split(' ')[0];
@@ -47,7 +47,17 @@ export function HomeScreen({ snap, info, user, onGuest, onLogin, onPredict, onTa
         </Pressable>
       </View>
 
-      <View style={{ marginTop: 32 }}>
+      {alerts?.supported && (
+        <Pressable onPress={alerts.toggle} accessibilityRole="switch" accessibilityState={{ checked: alerts.enabled }} accessibilityLabel="Wicket alerts" style={{ marginTop: 24, borderTopWidth: 1, borderColor: t.ruleStrong, paddingVertical: 14, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={[display, { fontSize: 24 }]}>Wicket alerts</Text>
+            <Text style={{ color: t.ink2, fontSize: 14 }}>{alerts.denied ? 'Notifications are blocked. Allow them in the phone settings.' : 'A notification when a wicket falls while the app is open or in the background.'}</Text>
+          </View>
+          <Text style={{ color: alerts.enabled ? t.field : t.ink3, fontWeight: '700', fontSize: 14 }}>{alerts.enabled ? 'On' : 'Off'}</Text>
+        </Pressable>
+      )}
+
+      <View style={{ marginTop: alerts?.supported ? 0 : 32 }}>
         {[['live', 'Live match', 'Ball by ball, key moments and runs by over'], ['predict', 'Predict', 'Call the runs in each over and climb the leaderboard'], ['ask', 'Ask', 'Any question about the match or the game']].map(([key, name, line]) => (
           <Pressable key={key} onPress={() => onTab(key)} accessibilityRole="button" accessibilityLabel={`${name}. ${line}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: t.ruleStrong, paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 1 }}>

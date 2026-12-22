@@ -13,6 +13,7 @@ import { useFonts } from 'expo-font';
 import { BigShouldersDisplay_800ExtraBold } from '@expo-google-fonts/big-shoulders-display';
 import { SchibstedGrotesk_500Medium, SchibstedGrotesk_700Bold } from '@expo-google-fonts/schibsted-grotesk';
 import { fonts, ThemeProvider, useTheme, useThemeMode } from './src/theme';
+import { useWicketAlerts } from './src/alerts';
 import { useMatch } from './src/useMatch';
 
 const TABS = [['home', 'Home'], ['live', 'Live'], ['predict', 'Predict'], ['ask', 'Ask']];
@@ -27,6 +28,7 @@ function Shell() {
   useEffect(() => { if (user) setLoginOpen(false); }, [user]);
   const { snap, info, status, error, events, retry } = useMatch();
   const lastBall = snap?.balls?.[snap.balls.length - 1];
+  const alerts = useWicketAlerts(snap);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.ground }}>
@@ -51,7 +53,7 @@ function Shell() {
       </View>
       <Banner status={status} error={error} onRetry={retry} />
       <View style={{ flex: 1 }}>
-        {tab === 'home' && <HomeScreen snap={snap} info={info} user={user} onGuest={() => setTab('live')} onLogin={() => setLoginOpen(true)} onPredict={() => setTab('predict')} onTab={setTab} />}
+        {tab === 'home' && <HomeScreen snap={snap} info={info} user={user} onGuest={() => setTab('live')} onLogin={() => setLoginOpen(true)} onPredict={() => setTab('predict')} onTab={setTab} alerts={alerts} />}
         {tab === 'live' && <LiveScreen snap={snap} info={info} events={events} onRefresh={retry} />}
         {tab === 'predict' && <PredictScreen events={events} lastBall={lastBall} />}
         {tab === 'ask' && <AskScreen />}
