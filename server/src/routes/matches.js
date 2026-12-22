@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { matchInfo } from '../services/matchData.js';
+import { predictionsRouter } from './predictions.js';
 import { ballsSince, getSnapshot, isKnownMatch } from '../services/matchService.js';
 
 export function matchesRouter({ simulator }) {
@@ -23,6 +24,8 @@ export function matchesRouter({ simulator }) {
   router.post('/:id/simulate', requireAuth, requireRole('admin'), async (_req, res) => {
     res.status(201).json({ ball: await simulator.bowl() });
   });
+
+  router.use('/:id', predictionsRouter({ oversPerInnings }));
 
   return router;
 }

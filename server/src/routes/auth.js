@@ -5,7 +5,7 @@ import { signToken, requireAuth } from '../middleware/auth.js';
 
 export const authRouter = Router();
 
-const publicUser = (u) => ({ id: String(u._id), email: u.email, name: u.name, role: u.role, points: u.points });
+const publicUser = (u) => ({ id: String(u._id), email: u.email, name: u.name, role: u.role });
 const isEmail = (s) => typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // Signup always creates a fan. Admin is only ever seeded from env.
