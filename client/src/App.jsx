@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMatch } from './hooks/useMatch.js';
 import { useAuth } from './hooks/useAuth.jsx';
 import { Scoreboard, ScoreboardSkeleton } from './components/Scoreboard.jsx';
@@ -7,6 +7,8 @@ import { PlayerTables } from './components/PlayerTables.jsx';
 import { KeyMoments } from './components/KeyMoments.jsx';
 import { Performers } from './components/Performers.jsx';
 import { TeamCrest } from './components/TeamCrest.jsx';
+import { Hero } from './components/Hero.jsx';
+import { AuthDialog } from './components/AuthDialog.jsx';
 import { OverChart } from './components/OverChart.jsx';
 import { InningsSummaries } from './components/InningsSummaries.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
@@ -21,8 +23,10 @@ export function App() {
   const { info, match, summaries, balls, status, error, events, reload } = useMatch();
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('live');
+  const [loginOpen, setLoginOpen] = useState(false);
   const loading = !match && status !== 'error';
   const live = match?.innings.at(-1);
+  useEffect(() => { if (user) setLoginOpen(false); }, [user]);
   const currentBowler = match?.inningsBalls.at(-1)?.at(-1)?.bowler;
   // On desktop the side panel always shows something, so "live" falls back to predict.
   const panelTab = tab === 'live' ? 'predict' : tab;
@@ -54,6 +58,9 @@ export function App() {
           <div className="flex items-start gap-3 pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
             <ThemeToggle />
+            {!user && (
+              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-full bg-field px-4 text-[14px] font-semibold text-white transition hover:bg-field-deep active:scale-[0.97]">Log in</button>
+            )}
             {user && (
               <p className="flex items-center gap-3 pt-1">
                 <span className="max-w-24 truncate">{user.name}</span>
@@ -63,6 +70,11 @@ export function App() {
           </div>
         </div>
       </header>
+
+      <div className="mx-auto mt-4 max-w-6xl px-4">
+        <Hero info={info} match={match} user={user} onLogin={() => setLoginOpen(true)} />
+      </div>
+      <AuthDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
 
       <div className="mx-auto mt-4 grid max-w-6xl gap-6 px-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px]">
         <main id="main" tabIndex={-1} className={`space-y-4 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
@@ -76,7 +88,7 @@ export function App() {
           {loading ? <BallFeedSkeleton /> : <BallFeed balls={balls} teams={info.teams} />}
         </main>
 
-        <aside className={`${tab === 'live' ? 'hidden lg:block' : ''} lg:sticky lg:top-4 lg:self-start`} aria-label="Fan zone">
+        <aside id="fan-zone" className={`${tab === 'live' ? 'hidden lg:block' : ''} lg:sticky lg:top-4 lg:self-start`} aria-label="Fan zone">
           <PanelTabs tab={panelTab} onChange={setTab} />
           {panelTab === 'predict' && <PredictTab balls={balls} events={events} />}
           {panelTab === 'chat' && <ChatTab events={events} />}
