@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMatch } from './hooks/useMatch.js';
 import { useAuth } from './hooks/useAuth.jsx';
-import { Scoreboard, ScoreboardSkeleton } from './components/Scoreboard.jsx';
 import { BallFeed, BallFeedSkeleton } from './components/BallFeed.jsx';
 import { PlayerTables } from './components/PlayerTables.jsx';
 import { KeyMoments } from './components/KeyMoments.jsx';
 import { Performers } from './components/Performers.jsx';
-import { TeamCrest } from './components/TeamCrest.jsx';
-import { Hero } from './components/Hero.jsx';
+import { MatchHero, MatchHeroSkeleton } from './components/MatchHero.jsx';
 import { AuthDialog } from './components/AuthDialog.jsx';
 import { OverChart } from './components/OverChart.jsx';
 import { InningsSummaries } from './components/InningsSummaries.jsx';
@@ -36,30 +34,20 @@ export function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-field focus:px-3 focus:py-2 focus:text-white">Skip to the match</a>
       <ConnectionBanner status={status} error={error} onRetry={reload} />
 
-      <header className="sticky top-0 z-20 border-b border-rule bg-paper/95 backdrop-blur">
+      <header className="border-b border-rule bg-paper">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <h1 className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.02em]">
+          <h1 className="flex items-center gap-2 font-display text-[28px] font-bold leading-none tracking-[-0.01em]">
             <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
               <circle cx="16" cy="16" r="14" fill="var(--color-leather)" />
               <path d="M6 9c5 3 5 11 0 14M26 9c-5 3-5 11 0 14" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.2 2.4" />
             </svg>
-            <span>Krikbuzz <span className="font-medium text-field">Live</span></span>
+            <span>Krikbuzz <span className="font-semibold text-field">Live</span></span>
           </h1>
-          {match && info && match.innings.length > 0 && (
-            <p className="num hidden items-center gap-2 text-[14px] font-semibold sm:flex" aria-hidden="true">
-              {match.innings.map((inn, i) => (
-                <span key={i} className="flex items-center gap-1.5">
-                  {i > 0 && <span className="text-ink-3">v</span>}
-                  <TeamCrest team={info.teams[i]} index={i} size="sm" />{inn.runs}/{inn.wickets}
-                </span>
-              ))}
-            </p>
-          )}
           <div className="flex items-start gap-3 pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
             <ThemeToggle />
             {!user && (
-              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-full bg-field px-4 text-[14px] font-semibold text-white transition hover:bg-field-deep active:scale-[0.97]">Log in</button>
+              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-4 text-[14px] font-semibold text-white hover:bg-field-deep">Log in</button>
             )}
             {user && (
               <p className="flex items-center gap-3 pt-1">
@@ -72,19 +60,18 @@ export function App() {
       </header>
 
       <div className="mx-auto mt-4 max-w-6xl px-4">
-        <Hero info={info} match={match} user={user} onLogin={() => setLoginOpen(true)} />
+        {loading ? <MatchHeroSkeleton /> : match && info && <MatchHero info={info} match={match} user={user} onLogin={() => setLoginOpen(true)} />}
       </div>
       <AuthDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
 
       <div className="mx-auto mt-4 grid max-w-6xl gap-6 px-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px]">
         <main id="main" tabIndex={-1} className={`space-y-4 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
-          {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
           {match && info && <Performers match={match} info={info} />}
           <KeyMoments balls={balls} />
           {live && <PlayerTables innings={live} currentBowler={currentBowler} captains={info?.teams.map((t) => t.captain) ?? []} />}
           {match && info && match.inningsBalls.length > 0 && <OverChart match={match} info={info} />}
           <InningsSummaries summaries={summaries} teams={info?.teams} />
-          <h2 className="pt-1 text-[16px] font-semibold">Ball by ball</h2>
+          <h2 className="pt-1 text-[21px] font-bold leading-tight">Ball by ball</h2>
           {loading ? <BallFeedSkeleton /> : <BallFeed balls={balls} teams={info.teams} />}
         </main>
 
