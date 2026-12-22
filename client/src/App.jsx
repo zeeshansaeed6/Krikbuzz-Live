@@ -21,6 +21,7 @@ export function App() {
 
   return (
     <div className="min-h-dvh bg-night pb-24 lg:pb-8">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-night">Skip to the match</a>
       <ConnectionBanner status={status} error={error} onRetry={reload} />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <h1 className="font-display text-2xl font-bold tracking-wide"><span className="text-accent">Krik</span>buzz Live</h1>
@@ -33,7 +34,7 @@ export function App() {
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-4 px-4 lg:grid-cols-[1fr_380px]">
-        <main className={`space-y-3 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
+        <main id="main" tabIndex={-1} className={`space-y-3 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
           <div className="sticky top-0 z-10 -mx-4 bg-night/95 px-4 pb-2 pt-1 backdrop-blur">
             {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
           </div>
