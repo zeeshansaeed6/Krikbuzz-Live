@@ -17,7 +17,7 @@
   --color-field-tint: #e7f0ea;
   --color-leather: #b3262c;
   --color-leather-tint: #fbeaea;
-  --font-sans: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
 }
 
 html { background: var(--color-ground); }
