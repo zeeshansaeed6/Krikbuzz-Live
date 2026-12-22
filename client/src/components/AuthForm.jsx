@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 
-const field = 'mt-1 w-full rounded-lg border border-line bg-night px-3 py-2.5 text-ink placeholder:text-muted/70 focus-visible:border-accent';
+export const inputClass = 'h-10 w-full rounded-md border border-rule-strong bg-paper px-3 text-[15px] text-ink placeholder:text-ink-3 focus-visible:border-field';
+export const primaryButton = 'h-10 rounded-md bg-field px-4 text-[15px] font-semibold text-white transition hover:bg-field-deep active:scale-[0.97] disabled:opacity-50';
 
 export function AuthForm({ reason }) {
   const { login, signup } = useAuth();
@@ -25,29 +26,27 @@ export function AuthForm({ reason }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-card border border-line bg-surface p-4" aria-labelledby="auth-title">
-      <h2 id="auth-title" className="text-lg font-semibold">{mode === 'signup' ? 'Join the match' : 'Welcome back'}</h2>
-      <p className="mt-1 text-sm text-muted">{reason}</p>
+    <form onSubmit={onSubmit} className="panel p-4" aria-labelledby="auth-title">
+      <h2 id="auth-title" className="text-[16px] font-semibold">{mode === 'signup' ? 'Create an account' : 'Log in'}</h2>
+      <p className="mt-0.5 text-[14px] text-ink-3">{reason}</p>
 
       {mode === 'signup' && (
-        <label className="mt-3 block text-sm">Display name
-          <input className={field} value={form.name} onChange={set('name')} autoComplete="nickname" maxLength={40} required />
+        <label className="mt-3 block text-[14px] font-medium">Display name
+          <input className={`${inputClass} mt-1 font-normal`} value={form.name} onChange={set('name')} autoComplete="nickname" maxLength={40} required />
         </label>
       )}
-      <label className="mt-3 block text-sm">Email
-        <input className={field} type="email" value={form.email} onChange={set('email')} autoComplete="email" required />
+      <label className="mt-3 block text-[14px] font-medium">Email
+        <input className={`${inputClass} mt-1 font-normal`} type="email" value={form.email} onChange={set('email')} autoComplete="email" required />
       </label>
-      <label className="mt-3 block text-sm">Password
-        <input className={field} type="password" value={form.password} onChange={set('password')} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required />
+      <label className="mt-3 block text-[14px] font-medium">Password
+        <input className={`${inputClass} mt-1 font-normal`} type="password" value={form.password} onChange={set('password')} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required />
       </label>
 
-      {error && <p role="alert" className="mt-3 text-sm text-wicket">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-[14px] text-leather">{error}</p>}
 
-      <button disabled={busy} className="mt-4 w-full rounded-lg bg-accent py-2.5 font-semibold text-night transition active:scale-[0.97] disabled:opacity-60">
-        {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Log in'}
-      </button>
-      <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); }} className="mt-3 w-full text-sm text-muted underline-offset-2 hover:text-ink hover:underline">
-        {mode === 'signup' ? 'Already have an account? Log in' : 'New here? Create an account'}
+      <button disabled={busy} className={`${primaryButton} mt-4 w-full`}>{busy ? 'Please wait' : mode === 'signup' ? 'Create account' : 'Log in'}</button>
+      <button type="button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); }} className="mt-3 w-full text-[14px] text-field underline-offset-2 hover:underline">
+        {mode === 'signup' ? 'I already have an account' : 'Create an account instead'}
       </button>
     </form>
   );

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 function useOnline() {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
-    const up = () => setOnline(true), down = () => setOnline(false);
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
     window.addEventListener('online', up);
     window.addEventListener('offline', down);
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
@@ -11,15 +12,17 @@ function useOnline() {
   return online;
 }
 
+const bar = 'px-4 py-2 text-center text-[14px] font-medium';
+
 export function ConnectionBanner({ status, error, onRetry }) {
   const online = useOnline();
-  if (!online) return <div role="status" className="bg-wicket px-4 py-2 text-center text-sm font-medium text-night">You are offline. The score below is the last one we had; it updates when you are back.</div>;
+  if (!online) return <div role="status" className={`${bar} bg-leather text-white`}>You are offline. This is the last score we received.</div>;
   if (status === 'live' || status === 'loading') return null;
-  const reconnecting = status === 'reconnecting';
+  if (status === 'reconnecting') return <div role="status" className={`${bar} bg-ink text-white`}>Reconnecting. Balls you missed will load when it connects.</div>;
   return (
-    <div role="status" className={`px-4 py-2 text-center text-sm font-medium ${reconnecting ? 'bg-accent text-night' : 'bg-wicket text-night'}`}>
-      {reconnecting ? 'Reconnecting… you will catch up on any balls you missed.' : error || 'Cannot load the match.'}
-      {!reconnecting && <button onClick={onRetry} className="ml-3 rounded bg-night px-3 py-1 text-ink underline-offset-2 hover:underline">Try again</button>}
+    <div role="status" className={`${bar} bg-leather text-white`}>
+      {error || 'The match could not be loaded.'}
+      <button onClick={onRetry} className="ml-3 rounded border border-white/70 px-2.5 py-0.5 hover:bg-white/10">Try again</button>
     </div>
   );
 }
