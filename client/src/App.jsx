@@ -50,7 +50,7 @@ export function App() {
           <div className="sticky top-0 z-10 -mx-4 bg-ground px-4 pb-2 pt-2">
             {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
           </div>
-          {live && <PlayerTables innings={live} currentBowler={currentBowler} />}
+          {live && <PlayerTables innings={live} currentBowler={currentBowler} captains={info?.teams.map((t) => t.captain) ?? []} />}
           {match && info && match.inningsBalls.length > 0 && <OverChart match={match} info={info} />}
           <InningsSummaries summaries={summaries} teams={info?.teams} />
           <h2 className="pt-1 text-[16px] font-semibold">Ball by ball</h2>
