@@ -1,65 +1,73 @@
 import { currentOverBalls } from '@shared/score.js';
-import { BallCircle } from './BallCircle.jsx';
+import { BallMark } from './BallMark.jsx';
 
 export function ScoreboardSkeleton() {
   return (
-    <div className="rounded-card border border-line bg-surface p-4" aria-hidden="true">
-      <div className="skeleton h-4 w-32" />
-      <div className="skeleton mt-4 h-16 w-48" />
-      <div className="skeleton mt-4 h-9 w-full" />
+    <div className="panel p-4" aria-hidden="true">
+      <div className="skeleton h-4 w-40" />
+      <div className="skeleton mt-4 h-14 w-44" />
+      <div className="skeleton mt-4 h-10 w-full" />
     </div>
   );
 }
 
+function statusLine(match) {
+  if (match.result) return match.result;
+  if (match.chase) {
+    const { need, ballsLeft, requiredRate } = match.chase;
+    return `Need ${need} from ${ballsLeft} ball${ballsLeft === 1 ? '' : 's'}. Required rate ${requiredRate.toFixed(2)}.`;
+  }
+  return match.target ? `Target ${match.target}` : 'First innings';
+}
+
 export function Scoreboard({ info, match }) {
   const idx = match.innings.length - 1;
-  if (idx < 0) return <EmptyBoard info={info} />;
+  if (idx < 0) {
+    return (
+      <section aria-label="Scoreboard" className="panel p-4">
+        <p className="font-semibold">{info.title}</p>
+        <p className="mt-1 text-ink-3">Waiting for the first ball.</p>
+      </section>
+    );
+  }
   const inn = match.innings[idx];
-  const teamName = info.teams[inn.innings - 1].name;
   const thisOver = currentOverBalls(match.inningsBalls[idx]);
-  const last = thisOver[thisOver.length - 1];
+  const lastBall = thisOver[thisOver.length - 1];
 
   return (
-    <section aria-label="Scoreboard" className="rounded-card border border-line bg-surface p-4 shadow-lg shadow-black/30">
-      <div className="flex items-center justify-between text-sm text-muted">
+    <section aria-label="Scoreboard" className="panel">
+      <div className="flex items-center justify-between px-4 pt-3 text-[13px] text-ink-3">
         <span>{info.title}</span>
-        <span className="flex items-center gap-1.5 font-medium text-accent">
-          <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" /> LIVE
+        <span className="inline-flex items-center gap-1.5 font-semibold text-leather">
+          <span className="live-dot h-1.5 w-1.5 rounded-full bg-leather" aria-hidden="true" />
+          Live
         </span>
       </div>
 
-      <div className="mt-2 flex items-end justify-between gap-3">
+      <div className="flex items-end justify-between gap-4 px-4 pb-3 pt-1.5">
         <div>
-          <p className="text-base font-semibold text-ink">{teamName} <span className="font-normal text-muted">· innings {inn.innings}</span></p>
-          <p className="num text-6xl font-bold leading-none tracking-tight text-ink" aria-live="polite" aria-atomic="true">
-            {inn.runs}<span className="text-muted">/</span>{inn.wickets}
+          <p className="text-[15px] font-semibold">
+            {info.teams[inn.innings - 1].name}
+            <span className="ml-2 font-normal text-ink-3">Innings {inn.innings}</span>
+          </p>
+          <p className="num mt-0.5 text-[56px] font-bold leading-none tracking-[-0.035em]" aria-live="polite" aria-atomic="true">
+            {inn.runs}/{inn.wickets}
           </p>
         </div>
-        <dl className="num grid grid-cols-2 gap-x-5 text-right text-ink">
-          <div><dt className="text-xs font-sans text-muted">Overs</dt><dd className="text-2xl font-semibold">{inn.overs}<span className="text-base text-muted">/{info.oversPerInnings}</span></dd></div>
-          <div><dt className="text-xs font-sans text-muted">Run rate</dt><dd className="text-2xl font-semibold">{inn.runRate.toFixed(2)}</dd></div>
+        <dl className="num grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 pb-1 text-right text-[14px]">
+          <dt className="text-ink-3">Overs</dt>
+          <dd className="font-semibold">{inn.overs} <span className="font-normal text-ink-3">/ {info.oversPerInnings}</span></dd>
+          <dt className="text-ink-3">Run rate</dt>
+          <dd className="font-semibold">{inn.runRate.toFixed(2)}</dd>
         </dl>
       </div>
 
-      <p className="mt-3 min-h-5 text-sm text-ink" aria-live="polite">
-        {match.result ?? (match.chase
-          ? `Need ${match.chase.need} from ${match.chase.ballsLeft} ball${match.chase.ballsLeft === 1 ? '' : 's'} · required rate ${match.chase.requiredRate.toFixed(2)}`
-          : match.target ? `Target ${match.target}` : 'First innings')}
-      </p>
+      <p className="border-t border-rule px-4 py-2 text-[14px] text-ink-2" aria-live="polite">{statusLine(match)}</p>
 
-      <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1" aria-label="This over">
-        <span className="shrink-0 text-xs text-muted">Over {last ? last.over : 1}</span>
-        {thisOver.map((b) => <BallCircle key={b.seq} ball={b} size="lg" fresh={b.seq === last.seq} />)}
+      <div className="flex items-center gap-2 overflow-x-auto border-t border-rule px-4 py-2.5" aria-label="This over">
+        <span className="shrink-0 pr-1 text-[13px] text-ink-3">Over {lastBall.over}</span>
+        {thisOver.map((b) => <BallMark key={b.seq} ball={b} size="lg" />)}
       </div>
-    </section>
-  );
-}
-
-function EmptyBoard({ info }) {
-  return (
-    <section aria-label="Scoreboard" className="rounded-card border border-line bg-surface p-6 text-center">
-      <p className="text-lg font-semibold">{info.title}</p>
-      <p className="mt-1 text-muted">The first ball is about to be bowled.</p>
     </section>
   );
 }
