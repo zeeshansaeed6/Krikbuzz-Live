@@ -1,5 +1,5 @@
 // The only place that talks to the LLM. Everything else calls llm.generate() and must cope with it throwing.
-export function createGemini({ apiKey, model = 'gemini-2.5-flash', fetchImpl = fetch } = {}) {
+export function createGemini({ apiKey, model = 'gemini-3.5-flash-lite', fetchImpl = fetch } = {}) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   return {
