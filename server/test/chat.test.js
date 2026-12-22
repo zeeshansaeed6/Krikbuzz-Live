@@ -16,7 +16,7 @@ const fakeLlm = { enabled: true, fail: false, calls: 0,
 let t, tok = {};
 before(async () => {
   t = await startTestServer({ llm: fakeLlm });
-  for (const n of ['amy', 'ben', 'cal', 'dev']) tok[n] = (await t.call('POST', '/api/auth/signup', { email: `${n}@x.com`, password: 'secret1', name: n })).body.token;
+  for (const n of ['amy', 'ben', 'cal', 'dev']) tok[n] = (await t.call('POST', '/api/auth/signup', { email: `${n}@x.com`, password: 'secret123', name: n })).body.token;
 });
 after(() => t.stop());
 const say = (who, text) => t.call('POST', '/api/matches/demo/chat', { text }, tok[who]);

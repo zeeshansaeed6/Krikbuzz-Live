@@ -16,7 +16,7 @@ test('health', async () => {
 });
 
 test('signup creates a fan and returns token + user without password', async () => {
-  const r = await t.call('POST', '/api/auth/signup', { email: 'a@x.com', password: 'secret1', name: 'Asha' });
+  const r = await t.call('POST', '/api/auth/signup', { email: 'a@x.com', password: 'secret123', name: 'Asha' });
   assert.equal(r.status, 201);
   assert.ok(r.body.token);
   assert.equal(r.body.user.role, 'fan');
@@ -24,18 +24,18 @@ test('signup creates a fan and returns token + user without password', async () 
 });
 
 test('signup cannot pick its own role', async () => {
-  const r = await t.call('POST', '/api/auth/signup', { email: 'sneaky@x.com', password: 'secret1', name: 'S', role: 'admin' });
+  const r = await t.call('POST', '/api/auth/signup', { email: 'sneaky@x.com', password: 'secret123', name: 'S', role: 'admin' });
   assert.equal(r.body.user.role, 'fan');
 });
 
 test('signup validates input and rejects duplicates', async () => {
-  assert.equal((await t.call('POST', '/api/auth/signup', { email: 'bad', password: 'secret1', name: 'N' })).status, 400);
+  assert.equal((await t.call('POST', '/api/auth/signup', { email: 'bad', password: 'secret123', name: 'N' })).status, 400);
   assert.equal((await t.call('POST', '/api/auth/signup', { email: 'b@x.com', password: '123', name: 'N' })).status, 400);
-  assert.equal((await t.call('POST', '/api/auth/signup', { email: 'a@x.com', password: 'secret1', name: 'Dup' })).status, 409);
+  assert.equal((await t.call('POST', '/api/auth/signup', { email: 'a@x.com', password: 'secret123', name: 'Dup' })).status, 409);
 });
 
 test('login works, wrong password and unknown email give the same 401', async () => {
-  const ok = await t.call('POST', '/api/auth/login', { email: 'a@x.com', password: 'secret1' });
+  const ok = await t.call('POST', '/api/auth/login', { email: 'a@x.com', password: 'secret123' });
   assert.equal(ok.status, 200);
   assert.ok(ok.body.token);
   const bad = await t.call('POST', '/api/auth/login', { email: 'a@x.com', password: 'nope' });
@@ -52,7 +52,7 @@ test('admin is seeded and can log in as admin', async () => {
 test('bearer auth: /me needs a valid token', async () => {
   assert.equal((await t.call('GET', '/api/auth/me')).status, 401);
   assert.equal((await t.call('GET', '/api/auth/me', null, 'garbage')).status, 401);
-  const { body } = await t.call('POST', '/api/auth/login', { email: 'a@x.com', password: 'secret1' });
+  const { body } = await t.call('POST', '/api/auth/login', { email: 'a@x.com', password: 'secret123' });
   const me = await t.call('GET', '/api/auth/me', null, body.token);
   assert.equal(me.body.user.email, 'a@x.com');
 });
