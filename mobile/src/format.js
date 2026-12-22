@@ -20,3 +20,6 @@ export function ballSentence(b) {
   if (b.batRuns === 4) return `${who}, FOUR`;
   return `${who}, ${b.runs === 0 ? 'no run' : b.runs === 1 ? '1 run' : `${b.runs} runs`}`;
 }
+
+// Wicket balls newer than `lastSeq`, oldest first.
+export const newWickets = (balls, lastSeq) => balls.filter((b) => b.wicket && b.seq > lastSeq);
