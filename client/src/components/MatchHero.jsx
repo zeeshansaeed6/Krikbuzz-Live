@@ -15,12 +15,12 @@ export function MatchHeroSkeleton() {
 // An aerial view of the ground drawn with lines: boundary, the 30-yard circle, the pitch and its creases.
 function Ground() {
   return (
-    <svg viewBox="0 0 800 520" aria-hidden="true" className="pointer-events-none absolute -right-[12%] top-1/2 h-[135%] -translate-y-1/2 opacity-[0.16]" fill="none" stroke="#f1eee4" strokeWidth="2">
+    <svg viewBox="0 0 800 520" aria-hidden="true" className="pointer-events-none absolute -right-[12%] top-1/2 h-[135%] -translate-y-1/2 opacity-[0.16]" fill="none" stroke="#eef2f9" strokeWidth="2">
       <ellipse cx="400" cy="260" rx="385" ry="245" />
       <ellipse cx="400" cy="260" rx="230" ry="148" strokeDasharray="6 8" />
       <rect x="384" y="150" width="32" height="220" />
       <path d="M372 178h56M372 342h56M384 168h32M384 352h32" />
-      <circle cx="400" cy="155" r="3" fill="#f1eee4" /><circle cx="400" cy="365" r="3" fill="#f1eee4" />
+      <circle cx="400" cy="155" r="3" fill="#eef2f9" /><circle cx="400" cy="365" r="3" fill="#eef2f9" />
     </svg>
   );
 }
@@ -111,8 +111,8 @@ export function MatchHero({ info, match, user, onLogin }) {
             {user ? `Signed in as ${user.name}. Pick the runs in the next over on the right.` : 'You are watching as a guest. Log in to predict overs, chat and join the leaderboard.'}
           </p>
           {user
-            ? <a href="#fan-zone" className="inline-flex h-10 items-center rounded-md bg-white px-4 text-[15px] font-semibold text-[#0f3f2a] hover:bg-[#e5efe6]">Predict the next over</a>
-            : <button onClick={onLogin} className="h-10 rounded-md bg-white px-4 text-[15px] font-semibold text-[#0f3f2a] hover:bg-[#e5efe6]">Log in</button>}
+            ? <a href="#fan-zone" className="inline-flex h-10 items-center rounded-md bg-white px-4 text-[15px] font-semibold text-[#0f348f] hover:bg-[#e6edfb]">Predict the next over</a>
+            : <button onClick={onLogin} className="h-10 rounded-md bg-white px-4 text-[15px] font-semibold text-[#0f348f] hover:bg-[#e6edfb]">Log in</button>}
         </div>
       </div>
     </section>

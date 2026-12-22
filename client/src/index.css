@@ -1,44 +1,43 @@
 @import 'tailwindcss';
 
 /*
-  Tokens. Named after the game: whites (the page), the paper of a scorebook, the ink of the scorer,
-  the pitch green (the one accent), leather (wickets and the live tag only).
+  Tokens. Broadcast palette: a cool grey page, white cards, navy ink, one blue accent, leather (wickets and the live tag only).
   Nothing on this page moves. No keyframes, no transitions, no transforms on press.
 */
 @theme {
-  --color-ground: #f4f0e6;
-  --color-paper: #fffdf8;
-  --color-ink: #1b1a16;
-  --color-ink-2: #4a463d;
-  --color-ink-3: #6a6457;
-  --color-rule: #ded7c6;
-  --color-rule-strong: #c5bca7;
-  --color-field: #17553a;
-  --color-field-deep: #0f3f2a;
-  --color-field-tint: #e5efe6;
+  --color-ground: #edf0f5;
+  --color-paper: #ffffff;
+  --color-ink: #0f1729;
+  --color-ink-2: #3b4658;
+  --color-ink-3: #5c6778;
+  --color-rule: #d9dee7;
+  --color-rule-strong: #b8c0cd;
+  --color-field: #1747c2;
+  --color-field-deep: #0f348f;
+  --color-field-tint: #e6edfb;
   --color-leather: #b3262c;
   --color-leather-tint: #fae9e6;
-  --color-team-a: #1d3a5f;
+  --color-team-a: #17306b;
   --color-team-b: #b4690e;
-  --font-sans: 'Barlow', system-ui, sans-serif;
-  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
 }
 
 html[data-theme='dark'], .night {
   color-scheme: dark;
-  --color-ground: #0b120e;
-  --color-paper: #131c16;
-  --color-ink: #f1eee4;
-  --color-ink-2: #c4c8bb;
-  --color-ink-3: #8f9a8d;
-  --color-rule: #223027;
-  --color-rule-strong: #394a3f;
-  --color-field: #2f8b5b;
-  --color-field-deep: #26754b;
-  --color-field-tint: #17281e;
+  --color-ground: #0a0f1a;
+  --color-paper: #121a2b;
+  --color-ink: #eef2f9;
+  --color-ink-2: #c0c9d8;
+  --color-ink-3: #8e9ab0;
+  --color-rule: #222d44;
+  --color-rule-strong: #364560;
+  --color-field: #5b8cf0;
+  --color-field-deep: #4a7be0;
+  --color-field-tint: #16233f;
   --color-leather: #d9474c;
   --color-leather-tint: #3a1d20;
-  --color-team-a: #5b94d1;
+  --color-team-a: #6fa0ef;
   --color-team-b: #d28a22;
 }
 
@@ -64,8 +63,8 @@ p { text-wrap: pretty; }
 
 /* The dark scoreboard that opens the page. Always dark, in either theme. */
 .hero-ground {
-  background-color: #0c1a13;
-  color: #f1eee4;
+  background-color: #0a1630;
+  color: #eef2f9;
 }
 
 /* A frosted pane. Used only inside the hero, over the drawn ground. */
@@ -79,4 +78,4 @@ p { text-wrap: pretty; }
 .skeleton { background: var(--color-rule); border-radius: 4px; }
 
 :focus-visible { outline: 2px solid var(--color-field); outline-offset: 2px; border-radius: 4px; }
-.night :focus-visible { outline-color: #f1eee4; }
+.night :focus-visible { outline-color: #eef2f9; }
