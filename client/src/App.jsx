@@ -3,6 +3,7 @@ import { useMatch } from './hooks/useMatch.js';
 import { useAuth } from './hooks/useAuth.jsx';
 import { Scoreboard, ScoreboardSkeleton } from './components/Scoreboard.jsx';
 import { BallFeed, BallFeedSkeleton } from './components/BallFeed.jsx';
+import { InningsSummaries } from './components/InningsSummaries.jsx';
 import { PlayerTables } from './components/PlayerTables.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
 import { PredictTab } from './components/PredictTab.jsx';
@@ -11,7 +12,7 @@ import { AskTab } from './components/AskTab.jsx';
 import { BottomNav, PanelTabs } from './components/Tabs.jsx';
 
 export function App() {
-  const { info, match, balls, status, error, events, reload } = useMatch();
+  const { info, match, summaries, balls, status, error, events, reload } = useMatch();
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('live');
   const loading = !match && status !== 'error';
@@ -39,6 +40,7 @@ export function App() {
             {loading ? <ScoreboardSkeleton /> : match && <Scoreboard info={info} match={match} />}
           </div>
           {live && <PlayerTables innings={live} />}
+          <InningsSummaries summaries={summaries} teams={info?.teams} />
           <h2 className="pt-2 text-lg font-semibold">Ball by ball</h2>
           {loading ? <BallFeedSkeleton /> : <BallFeed balls={balls} />}
         </main>

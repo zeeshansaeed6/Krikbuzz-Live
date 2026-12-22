@@ -12,6 +12,7 @@ export function useMatch() {
   const [balls, setBalls] = useState([]); // balls of the current match run, oldest first
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [summaries, setSummaries] = useState([]);
   const [commentary, setCommentary] = useState({}); // seq -> line, arrives after the ball itself
   const [events, setEvents] = useState([]); // extra live messages (commentary, chat...) for other tabs
   const lastSeq = useRef(0);
@@ -25,6 +26,7 @@ export function useMatch() {
     lastSeq.current = snap.lastSeq;
     setSnapshot(snap);
     setBalls(snap.balls);
+    setSummaries(snap.summaries || []);
     return snap;
   }, []);
 
@@ -48,6 +50,7 @@ export function useMatch() {
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
       if (msg.type === 'ball') addBall(msg);
+      else if (msg.type === 'summary') setSummaries((prev) => [...prev.filter((x) => !(x.loop === msg.summary.loop && x.innings === msg.summary.innings)), msg.summary]);
       else if (msg.type === 'commentary') setCommentary((prev) => ({ ...prev, [msg.seq]: msg.text }));
       else if (msg.type === 'synced') { retry.current.attempt = 0; setStatus('live'); }
       else if (msg.type === 'resync') { needSnapshot.current = true; ws.close(); }
@@ -87,5 +90,8 @@ export function useMatch() {
   // Commentary can arrive before or after its ball is on screen, so it is merged at render time.
   const withCommentary = useMemo(() => balls.map((b) => (b.commentary || !commentary[b.seq] ? b : { ...b, commentary: commentary[b.seq] })), [balls, commentary]);
 
-  return { info: snapshot?.match, match, balls: withCommentary, status, error, events, reload };
+  const loop = balls[balls.length - 1]?.loop;
+  const loopSummaries = useMemo(() => summaries.filter((x) => x.loop === loop).sort((a, b) => a.innings - b.innings), [summaries, loop]);
+
+  return { info: snapshot?.match, match, summaries: loopSummaries, balls: withCommentary, status, error, events, reload };
 }
