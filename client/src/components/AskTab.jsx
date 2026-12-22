@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
+import { ScrambleText } from './motionFx.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { inputClass, primaryButton } from './AuthForm.jsx';
@@ -90,7 +91,7 @@ export function AskTab({ matchId = 'demo' }) {
               <p className="text-[14px] font-semibold">{t.question}</p>
               {t.answer ? (
                 <>
-                  <p className="mt-0.5 text-[14px] text-ink-2">{t.answer}</p>
+                  <p className="mt-0.5 text-[14px] text-ink-2"><ScrambleText text={t.answer} animate={i === thread.length - 1} /></p>
                   {t.general && <p className="mt-1 text-[12px] text-ink-3">General cricket knowledge, not from this match's data.</p>}
                 </>
               )

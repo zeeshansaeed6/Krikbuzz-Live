@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { CheckDraw } from './motionFx.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { AuthForm } from './AuthForm.jsx';
@@ -57,7 +58,7 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
           ) : (
             <>
               <p className="mt-0.5 text-[14px] text-ink-3">
-                Innings {next.innings}, over {next.over}. {already ? `You picked ${already.bucket}.` : 'Closes when its first ball is bowled.'}
+                Innings {next.innings}, over {next.over}. {already ? <span className="inline-flex items-center gap-1.5 font-semibold text-field"><CheckDraw className="h-5 w-5" />You picked {already.bucket}.</span> : 'Closes when its first ball is bowled.'}
               </p>
               {ballsLeft !== null && !already && (
                 <p className="mt-0.5 text-[13px] font-medium text-field">
