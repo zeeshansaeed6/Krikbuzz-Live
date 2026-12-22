@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
 // Same analysis-graphics palette as the web client (client/src/index.css).
@@ -15,4 +17,18 @@ const dark = {
 // Families loaded in App.js. React Native picks a font by family name, not weight.
 export const fonts = { display: 'BigShouldersDisplay_800ExtraBold', sans: 'SchibstedGrotesk_500Medium', sansBold: 'SchibstedGrotesk_700Bold' };
 
-export const useTheme = () => (useColorScheme() === 'dark' ? dark : light);
+const ThemeContext = createContext({ mode: 'system', setMode: () => {}, scheme: 'light' });
+const KEY = 'kb_theme';
+
+// mode is 'system', 'light' or 'dark'; the choice is kept on the device.
+export function ThemeProvider({ children }) {
+  const system = useColorScheme();
+  const [mode, setModeState] = useState('system');
+  useEffect(() => { AsyncStorage.getItem(KEY).then((v) => { if (v === 'light' || v === 'dark') setModeState(v); }).catch(() => {}); }, []);
+  const setMode = (m) => { setModeState(m); AsyncStorage.setItem(KEY, m).catch(() => {}); };
+  const scheme = mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
+  return <ThemeContext.Provider value={{ mode, setMode, scheme }}>{children}</ThemeContext.Provider>;
+}
+
+export const useThemeMode = () => useContext(ThemeContext);
+export const useTheme = () => (useContext(ThemeContext).scheme === 'dark' ? dark : light);
