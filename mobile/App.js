@@ -52,7 +52,7 @@ function Shell() {
       </View>
       <Banner status={status} error={error} onRetry={retry} />
       <View style={{ flex: 1 }}>
-        {tab === 'home' && <HomeScreen snap={snap} info={info} user={user} onGuest={() => setTab('live')} onLogin={() => setLoginOpen(true)} onPredict={() => setTab('predict')} />}
+        {tab === 'home' && <HomeScreen snap={snap} info={info} user={user} onGuest={() => setTab('live')} onLogin={() => setLoginOpen(true)} onPredict={() => setTab('predict')} onTab={setTab} />}
         {tab === 'live' && <LiveScreen snap={snap} info={info} onRefresh={retry} />}
         {tab === 'predict' && <PredictScreen events={events} lastBall={lastBall} />}
         {tab === 'ask' && <AskScreen />}

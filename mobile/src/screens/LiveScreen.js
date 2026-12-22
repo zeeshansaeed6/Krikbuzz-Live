@@ -97,6 +97,35 @@ function KeyMoments({ balls }) {
   );
 }
 
+function RunsByOver({ snap, info }) {
+  const t = useTheme();
+  const inn = snap.innings.length;
+  const overs = {};
+  snap.balls.filter((b) => b.innings === inn).forEach((b) => {
+    const o = overs[b.over] || (overs[b.over] = { runs: 0, wickets: 0 });
+    o.runs += b.runs; if (b.wicket) o.wickets += 1;
+  });
+  const list = Array.from({ length: info.oversPerInnings }, (_, i) => overs[i + 1]);
+  const max = Math.max(6, ...list.map((o) => o?.runs || 0));
+  if (!Object.keys(overs).length) return null;
+  return (
+    <View style={{ marginTop: 16 }} accessible accessibilityLabel={`Runs by over: ${list.map((o, i) => (o ? `over ${i + 1}, ${o.runs}` : '')).filter(Boolean).join('; ')}`}>
+      <H2>Runs by over</H2>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 96, gap: 8, borderBottomWidth: 1, borderColor: t.ruleStrong }}>
+        {list.map((o, i) => (
+          <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+            {o && <Text style={[num, { color: t.ink2, fontSize: 12, marginBottom: 2 }]}>{o.runs}</Text>}
+            <View style={{ width: '100%', height: o ? Math.max(3, (o.runs / max) * 64) : 0, backgroundColor: o?.wickets ? t.leather : t.teamA }} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+        {list.map((_, i) => <Text key={i} style={[num, { flex: 1, textAlign: 'center', color: t.ink3, fontSize: 12 }]}>{i + 1}</Text>)}
+      </View>
+    </View>
+  );
+}
+
 function Performers({ snap, info }) {
   const t = useTheme();
   const batters = snap.innings.flatMap((i) => i.batters.map((b) => ({ ...b, team: i.innings - 1 })));
@@ -137,6 +166,7 @@ export function LiveScreen({ snap, info, onRefresh }) {
         <View>
           <Scoreboard snap={snap} info={info} />
           <Performers snap={snap} info={info} />
+          <RunsByOver snap={snap} info={info} />
           <KeyMoments balls={snap.balls} />
           <View style={{ marginTop: 20 }}><H2>Ball by ball</H2></View>
         </View>
