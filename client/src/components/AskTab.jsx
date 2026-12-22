@@ -17,7 +17,23 @@ export function AskTab({ matchId = 'demo' }) {
   const [speak, setSpeak] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const endRef = useRef(null);
+  const audioRef = useRef(null);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [thread]);
+
+  // Try the server voice first. Any failure falls back to the browser's own voice.
+  async function say(text) {
+    audioRef.current?.pause();
+    speechSynthesis?.cancel();
+    try {
+      const res = await fetch('/api/voice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+      if (!res.ok) throw new Error('no server voice');
+      const audio = new Audio(URL.createObjectURL(await res.blob()));
+      audioRef.current = audio;
+      await audio.play();
+    } catch {
+      if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+  }
 
   async function ask(q) {
     const text = q.trim();
@@ -28,7 +44,7 @@ export function AskTab({ matchId = 'demo' }) {
     try {
       const { answer } = await api(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question: text } });
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
-      if (speak && 'speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(answer)); }
+      if (speak) say(answer);
     } catch (e) {
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: e.message } : x)));
     } finally {

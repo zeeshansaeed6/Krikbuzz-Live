@@ -7,10 +7,12 @@ import { createPush } from './services/push.js';
 import { pushRouter } from './routes/push.js';
 import { createModerator } from './services/moderation.js';
 import { matchesRouter } from './routes/matches.js';
+import { createVoice } from './services/voice.js';
+import { voiceRouter } from './routes/voice.js';
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
-export function createApp({ simulator, hub, llm, chatLimit, askLimit, push = createPush() }) {
+export function createApp({ simulator, hub, llm, chatLimit, askLimit, push = createPush(), voice = createVoice(), voiceLimit }) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
@@ -18,6 +20,7 @@ export function createApp({ simulator, hub, llm, chatLimit, askLimit, push = cre
   app.get('/api/time', (_req, res) => res.json({ now: Date.now() }));
   app.use('/api/auth', authRouter);
   app.use('/api/push', pushRouter({ push }));
+  app.use('/api/voice', voiceRouter({ voice, rateLimit: voiceLimit }));
   app.use('/api/matches', matchesRouter({ simulator, hub, moderate: createModerator({ llm }), chatLimit, llm, askLimit }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
