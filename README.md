@@ -92,7 +92,7 @@ Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Ever
 
 One Docker image runs everything. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works). `render.yaml` is included for Render.
 
-On Render: New, Blueprint, pick this repo. `render.yaml` uses the Starter plan, which never sleeps, and asks for each secret on first deploy. Required: `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`. `JWT_SECRET` is generated. Optional: `ELEVENLABS_API_KEY` (spoken answers, and speech input if the key has Speech to Text), `VAPID_*` (wicket push, make keys with `npx web-push generate-vapid-keys`), `ADMIN_TOTP_SECRET`. On a free plan the service sleeps when idle, so point an uptime monitor at `/api/health` every 5 minutes. Balls continue from the last stored `seq` after any restart.
+On Render: New, Blueprint, pick this repo. `render.yaml` uses the free plan and asks for each secret on first deploy. Required: `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`. `JWT_SECRET` is generated. Optional: `ELEVENLABS_API_KEY` (spoken answers, and speech input if the key has Speech to Text), `VAPID_*` (wicket push, make keys with `npx web-push generate-vapid-keys`), `ADMIN_TOTP_SECRET`. The free plan sleeps after 15 minutes without traffic, so point an uptime monitor at `/api/health` every 5 minutes. Balls continue from the last stored `seq` after any restart.
 
 ## Mobile app
 
