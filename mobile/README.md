@@ -1,6 +1,6 @@
 # Krikbuzz Live mobile app
 
-An Expo app that shows the same live match as the website. It has three tabs: Live (scoreboard, chase progress, key moments, ball by ball), Predict (sign up, pick the runs in the next over, leaderboard) and Ask (match questions and general cricket questions).
+An Expo app that shows the same live match as the website. It has four tabs: Home (a hero with a glass live-score card, Log in and Watch as guest), Live (scoreboard, chase progress, key moments, ball by ball), Predict (sign up, pick the runs in the next over, leaderboard) and Ask (match questions and general cricket questions).
 
 It is a plain JavaScript Expo project with its own `package.json`. It has no code shared with the web client. All numbers come from the server's `/api/matches/demo/scorecard` and a WebSocket that says when a ball was bowled.
 
