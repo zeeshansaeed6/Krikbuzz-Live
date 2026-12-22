@@ -6,6 +6,7 @@ import { BallFeed, BallFeedSkeleton } from './components/BallFeed.jsx';
 import { PlayerTables } from './components/PlayerTables.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
 import { PredictTab } from './components/PredictTab.jsx';
+import { ChatTab } from './components/ChatTab.jsx';
 import { BottomNav, PanelTabs } from './components/Tabs.jsx';
 
 export function App() {
@@ -43,6 +44,7 @@ export function App() {
         <aside className={`${tab === 'live' ? 'hidden lg:block' : ''} lg:sticky lg:top-3 lg:self-start`} aria-label="Fan zone">
           <PanelTabs tab={panelTab} onChange={setTab} />
           {panelTab === 'predict' && <PredictTab balls={balls} events={events} />}
+          {panelTab === 'chat' && <ChatTab events={events} />}
         </aside>
       </div>
       <BottomNav tab={tab} onChange={setTab} />

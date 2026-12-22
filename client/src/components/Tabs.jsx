@@ -1,6 +1,7 @@
 export const TABS = [
   { id: 'live', label: 'Live' },
   { id: 'predict', label: 'Predict' },
+  { id: 'chat', label: 'Chat' },
 ];
 
 // Phone: bottom bar with every tab. Desktop: Live is always on the left, so only the side panels are listed.
