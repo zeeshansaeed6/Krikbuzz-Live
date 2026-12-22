@@ -26,6 +26,39 @@ function Leaderboard({ rows, me }) {
   );
 }
 
+function History({ rows, streak }) {
+  const t = useTheme();
+  const scored = rows.filter((r) => r.status === 'scored');
+  const exact = scored.filter((r) => r.points >= 10).length;
+  const points = scored.reduce((n, r) => n + r.points, 0);
+  const stat = (label, value) => (
+    <View style={{ flex: 1 }}>
+      <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 32 }}>{value}</Text>
+      <Text style={{ color: t.ink3, fontSize: 12 }}>{label}</Text>
+    </View>
+  );
+  return (
+    <Card>
+      <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 22, padding: 14, paddingBottom: 4 }}>Your record</Text>
+      <Text style={{ color: t.ink3, fontSize: 12, paddingHorizontal: 14 }}>{rows.length === 1 ? 'Your last prediction' : `Your last ${rows.length} predictions`}</Text>
+      <View style={{ flexDirection: 'row', padding: 14 }}>
+        {stat('Points', points)}
+        {stat('Exact hits', scored.length ? `${exact}/${scored.length}` : '0')}
+        {stat('In a row', streak || 0)}
+      </View>
+      {rows.map((r) => (
+        <View key={`${r.loop}-${r.innings}-${r.over}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderColor: t.rule }}>
+          <Text style={{ flex: 1, color: t.ink, fontSize: 14 }}>Innings {r.innings}, over {r.over}</Text>
+          <Text style={{ color: t.ink2, fontSize: 14 }}>You: {r.bucket}</Text>
+          <Text style={{ width: 84, textAlign: 'right', color: r.status === 'scored' ? (r.points >= 10 ? t.field : t.ink2) : t.ink3, fontSize: 14, fontWeight: '600' }}>
+            {r.status === 'scored' ? `${r.actualRuns} runs, +${r.points}` : 'Pending'}
+          </Text>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 export function PredictScreen({ events, lastBall }) {
   const t = useTheme();
   const { token, user, logout } = useAuth();
@@ -62,7 +95,7 @@ export function PredictScreen({ events, lastBall }) {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
       {!token ? <AuthForm /> : (
         <Card style={{ padding: 16 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12 }}>
             <H2>Runs in the next over</H2>
             <Text onPress={logout} style={{ color: t.field, fontWeight: '600' }}>Log out ({user?.name})</Text>
           </View>
@@ -87,6 +120,7 @@ export function PredictScreen({ events, lastBall }) {
           {error ? <Text style={{ color: t.leatherInk, marginTop: 8 }}>{error}</Text> : null}
         </Card>
       )}
+      {token && mine?.predictions?.length > 0 && <History rows={mine.predictions} streak={board.find((r) => r.userId === user?.id)?.streak} />}
       <Leaderboard rows={board} me={user?.id} />
     </ScrollView>
   );
