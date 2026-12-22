@@ -71,6 +71,8 @@ const lower = (s) => s.toLowerCase();
 // Keyword fallback, used when the LLM is down, slow or returns something invalid.
 export function ruleBasedParse(question) {
   const q = lower(question);
+  // The data only knows what has happened. A question about the future must be refused, not matched to the current score.
+  if (/\bwill\b|\bgoing to\b|\bgonna\b|predict|forecast|\bfinal score\b|end up|by the end/.test(q)) return { type: 'unsupported', params: {} };
   const params = {};
   if (/first innings|1st innings/.test(q) || q.includes(lower(TEAMS[0].name))) params.innings = 1;
   if (/second innings|2nd innings|chase|chasing/.test(q) || q.includes(lower(TEAMS[1].name))) params.innings = 2;
