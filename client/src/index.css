@@ -18,6 +18,9 @@
   --color-leather: #b3262c;
   --color-leather-tint: #fbeaea;
   --color-team-a: #1f5f8b;
+  --sky-top: #5fa4c4;
+  --sky-mid: #a9d0dc;
+  --sky-low: #dfe9e0;
   --color-team-b: #b4690e;
   --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
 }
@@ -37,6 +40,9 @@ html[data-theme='dark'] {
   --color-leather: #d4474d;
   --color-leather-tint: #3a1d20;
   --color-team-a: #3f8fc4;
+  --sky-top: #14293d;
+  --sky-mid: #2c5068;
+  --sky-low: #5b7a86;
   --color-team-b: #d28a22;
   --skeleton-a: #1d2822;
   --skeleton-b: #26332b;
@@ -75,6 +81,21 @@ p { text-wrap: pretty; }
 .mown {
   background-image: repeating-linear-gradient(90deg, transparent 0 32px, color-mix(in srgb, var(--color-field) 7%, transparent) 32px 64px);
 }
+/* Glass: a blurred, tinted pane. Only used over the hero's sky, where there is something to blur. */
+.glass {
+  background: rgb(255 255 255 / 0.22);
+  border: 1px solid rgb(255 255 255 / 0.42);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+}
+.sky { background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-low) 100%); }
+.cloud { position: absolute; border-radius: 999px; background: rgb(255 255 255 / 0.55); filter: blur(22px); }
+@keyframes drift { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(8px, -16px, 0) rotate(14deg); } }
+.drift { animation: drift 8s ease-in-out infinite; }
+@keyframes hero-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.hero-in { animation: hero-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) both; }
+
 @keyframes rise { from { opacity: 0.35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
