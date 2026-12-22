@@ -75,6 +75,10 @@ Auth is `Authorization: Bearer <token>`.
 - **Predictions** lock when the first ball of the over is stored. One per fan per over is enforced by a unique index that includes an internal `loop` number (the demo match repeats). Each over is scored once.
 - **AI** is described in [WALKTHROUGH.md](WALKTHROUGH.md).
 
+## Running two instances (Redis)
+
+Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Every outgoing message (balls, commentary, chat, leaderboard) is published to Redis and each instance delivers it to its own sockets, so a fan gets everything whichever instance they are connected to, and reconnect replay works against either instance. If two instances ever bowl at the same moment, the unique `(matchId, seq)` index refuses the second ball and that instance reloads its state and tries again. Without `REDIS_URL` an in-process bus is used.
+
 ## Deploy
 
 One Docker image runs everything. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works). `render.yaml` is included for Render.

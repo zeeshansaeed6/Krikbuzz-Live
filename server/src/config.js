@@ -14,6 +14,8 @@ export const config = {
   geminiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
   commentaryPerMinute: Number(process.env.COMMENTARY_LLM_PER_MIN) || 8,
+  redisUrl: process.env.REDIS_URL || '',
+  runSimulator: process.env.RUN_SIMULATOR !== 'false',
   ballIntervalMs: Number(process.env.BALL_INTERVAL_MS) || 2500,
   oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
 };

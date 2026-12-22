@@ -77,7 +77,7 @@ export function createSimulator({ matchId = MATCH_ID, intervalMs = 2500, oversPe
     return s.innings === 1 ? newState(s.loop, 2, finalRuns + 1) : newState(s.loop + 1, 1);
   }
 
-  async function bowlNow() {
+  async function bowlNow(attempt = 0) {
     if (!state) await init();
     const delivery = makeDelivery(state, rng);
     const legalBefore = state.legalBalls;
@@ -95,7 +95,16 @@ export function createSimulator({ matchId = MATCH_ID, intervalMs = 2500, oversPe
       inningsEnd: inningsOver(after, oversPerInnings),
     };
     // Save first. Only a stored ball is ever broadcast.
-    const saved = await Ball.create(doc);
+    let saved;
+    try {
+      saved = await Ball.create(doc);
+    } catch (err) {
+      // Another instance bowled first (e.g. an admin "simulate" on a second server): the unique
+      // index refused our seq. Reload the true state from the database and bowl again.
+      if (err.code !== 11000 || attempt >= 3) throw err;
+      state = null;
+      return bowlNow(attempt + 1);
+    }
     seq += 1;
     state = saved.inningsEnd ? nextInnings(after, after.runs) : after;
     const json = ballToJson(saved);
