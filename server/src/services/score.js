@@ -69,6 +69,16 @@ export function matchResult(first, second, teams) {
   return `${teams[0].name} won by ${first.runs - second.runs} runs`;
 }
 
+// Runs and legal balls since the last wicket fell.
+export function partnership(inningsBalls) {
+  let runs = 0, balls = 0;
+  for (let i = inningsBalls.length - 1; i >= 0 && !inningsBalls[i].wicket; i--) {
+    runs += inningsBalls[i].runs;
+    if (inningsBalls[i].legal) balls += 1;
+  }
+  return { runs, balls };
+}
+
 // The balls of the over that was bowled last (what the scoreboard shows as "this over").
 export function currentOverBalls(inningsBalls) {
   const last = inningsBalls[inningsBalls.length - 1];
