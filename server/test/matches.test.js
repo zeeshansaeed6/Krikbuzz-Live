@@ -46,6 +46,5 @@ test('scorecard snapshot matches the balls', async () => {
   assert.equal(body.lastSeq, 10);
   assert.equal(inn.runs, balls.reduce((s, x) => s + x.runs, 0));
   assert.equal(inn.legalBalls, balls.filter((x) => x.legal).length);
-  assert.equal(body.recent[0].seq, 10); // newest first
-  assert.ok(body.recent.length <= 30);
+  assert.deepEqual(body.balls.map((x) => x.seq), balls.map((x) => x.seq)); // current match run, oldest first
 });

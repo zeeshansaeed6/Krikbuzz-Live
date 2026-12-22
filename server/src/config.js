@@ -14,3 +14,5 @@ export const config = {
   ballIntervalMs: Number(process.env.BALL_INTERVAL_MS) || 2500,
   oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
 };
+
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) throw new Error('JWT_SECRET is required in production');

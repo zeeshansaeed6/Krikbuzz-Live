@@ -77,3 +77,20 @@ test('match result', () => {
   assert.equal(matchResult({ runs: 50 }, { runs: 40, wickets: 10 }, teams), 'A won by 10 runs');
   assert.equal(matchResult({ runs: 50 }, { runs: 50, wickets: 10 }, teams), 'Match tied');
 });
+
+import { deriveMatch, currentOverBalls } from '../src/services/score.js';
+
+test('deriveMatch works out target, chase and result from balls', () => {
+  const teams = [{ name: 'A' }, { name: 'B' }];
+  const mk = (innings, n, runs, end) => Array.from({ length: n }, (_, i) =>
+    ball({ innings, over: Math.floor(i / 6) + 1, batRuns: runs, inningsEnd: end && i === n - 1 }));
+  const first = mk(1, 30, 1, true); // 30 runs
+  const mid = deriveMatch([...first, ...mk(2, 6, 1, false)], teams, 5);
+  assert.equal(mid.target, 31);
+  assert.equal(mid.chase.need, 25);
+  assert.equal(mid.chase.ballsLeft, 24);
+  assert.equal(mid.result, null);
+  const done = deriveMatch([...first, ...mk(2, 30, 2, true)], teams, 5);
+  assert.equal(done.result, 'B won by 10 wickets');
+  assert.equal(currentOverBalls(first).length, 6);
+});
