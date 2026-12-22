@@ -172,6 +172,13 @@ test('commentary is saved and pushed after the ball, and the ball itself is neve
   c.ws.close();
 });
 
+test('keyword parser refuses questions about the future instead of answering with the current score', () => {
+  for (const q of ['What will the final score be?', 'Who will win?', 'predict the total', 'how many runs are they going to score', 'where will they end up by the end'])
+    assert.equal(ruleBasedParse(q).type, 'unsupported', q);
+  assert.equal(ruleBasedParse('what is the score').type, 'score');
+  assert.equal(ruleBasedParse('who is winning').type, 'summary');
+});
+
 test('keyword parser understands match-level questions', () => {
   const t = (q) => ruleBasedParse(q).type;
   assert.equal(t('which teams are playing'), 'teams');
