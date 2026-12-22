@@ -12,6 +12,7 @@ export function useMatch() {
   const [balls, setBalls] = useState([]); // balls of the current match run, oldest first
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [commentary, setCommentary] = useState({}); // seq -> line, arrives after the ball itself
   const [events, setEvents] = useState([]); // extra live messages (commentary, chat...) for other tabs
   const lastSeq = useRef(0);
   const socket = useRef(null);
@@ -47,6 +48,7 @@ export function useMatch() {
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
       if (msg.type === 'ball') addBall(msg);
+      else if (msg.type === 'commentary') setCommentary((prev) => ({ ...prev, [msg.seq]: msg.text }));
       else if (msg.type === 'synced') { retry.current.attempt = 0; setStatus('live'); }
       else if (msg.type === 'resync') { needSnapshot.current = true; ws.close(); }
       else setEvents((prev) => [...prev.slice(-99), msg]);
@@ -82,5 +84,8 @@ export function useMatch() {
     [balls, snapshot]
   );
 
-  return { info: snapshot?.match, match, balls, status, error, events, reload };
+  // Commentary can arrive before or after its ball is on screen, so it is merged at render time.
+  const withCommentary = useMemo(() => balls.map((b) => (b.commentary || !commentary[b.seq] ? b : { ...b, commentary: commentary[b.seq] })), [balls, commentary]);
+
+  return { info: snapshot?.match, match, balls: withCommentary, status, error, events, reload };
 }
