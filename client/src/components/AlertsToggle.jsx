@@ -12,7 +12,7 @@ export function AlertsToggle() {
 
   useEffect(() => {
     if (!supported) return;
-    api('/push/key').then((d) => setKey(d.key)).catch(() => {}); // 503 = not set up on this server
+    api('/push/key').then((d) => setKey(d.key)).catch(() => {}); // 503 means not set up on this server
     navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => setOn(Boolean(s)));
   }, [supported]);
 
@@ -39,10 +39,11 @@ export function AlertsToggle() {
 
   return (
     <div className="text-right">
-      <button onClick={toggle} aria-pressed={on} className={`rounded border px-2 py-1 text-sm transition active:scale-95 ${on ? 'border-accent text-accent' : 'border-line text-muted hover:text-ink'}`}>
+      <button onClick={toggle} aria-pressed={on}
+        className={`h-8 rounded-md border px-2.5 text-[13px] font-medium transition active:scale-95 ${on ? 'border-field bg-field-tint text-field' : 'border-rule-strong text-ink-2 hover:border-field'}`}>
         {on ? 'Wicket alerts on' : 'Wicket alerts'}
       </button>
-      {error && <p role="alert" className="mt-1 text-xs text-wicket">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-[12px] text-leather">{error}</p>}
     </div>
   );
 }

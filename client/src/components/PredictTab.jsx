@@ -44,50 +44,54 @@ export function PredictTab({ matchId = 'demo', balls, events }) {
   return (
     <div className="space-y-3">
       {!token ? (
-        <AuthForm reason="Log in to predict how many runs the next over will bring." />
+        <AuthForm reason="You need an account to predict and to see your points." />
       ) : (
-        <section aria-label="Predict the next over" className="rounded-card border border-line bg-surface p-4">
-          <h2 className="text-lg font-semibold">Predict the next over</h2>
+        <section aria-label="Predict the next over" className="panel p-4">
+          <h2 className="text-[16px] font-semibold">Runs in the next over</h2>
           {!mine ? (
-            <div className="skeleton mt-3 h-24" aria-label="Loading" />
+            <div className="skeleton mt-3 h-20" aria-label="Loading" />
           ) : !next ? (
-            <p className="mt-2 text-sm text-muted">The last over is being bowled. The next one opens in a moment.</p>
+            <p className="mt-1 text-[14px] text-ink-3">This is the last over of the match. Predictions open again when the next match starts.</p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-muted">Innings {next.innings}, over {next.over}. {already ? 'Locked in.' : 'Open until its first ball is bowled.'}</p>
+              <p className="mt-0.5 text-[14px] text-ink-3">
+                Innings {next.innings}, over {next.over}. {already ? `You picked ${already.bucket}.` : 'Closes when its first ball is bowled.'}
+              </p>
               <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Runs in the over">
-                {BUCKETS.map((b) => (
-                  <button
-                    key={b}
-                    onClick={() => pick(b)}
-                    disabled={busy || !!already}
-                    aria-pressed={already?.bucket === b}
-                    className={`num rounded-xl border-2 py-5 text-3xl font-semibold transition active:scale-[0.96] disabled:cursor-not-allowed ${
-                      already?.bucket === b ? 'border-accent bg-accent text-night' : already ? 'border-line bg-night text-muted' : 'border-line bg-raised text-ink hover:border-accent'
-                    }`}
-                  >
-                    {b}
-                    <span className="block font-sans text-xs font-normal opacity-80">runs</span>
-                  </button>
-                ))}
+                {BUCKETS.map((b) => {
+                  const chosen = already?.bucket === b;
+                  return (
+                    <button
+                      key={b}
+                      onClick={() => pick(b)}
+                      disabled={busy || !!already}
+                      aria-pressed={chosen}
+                      className={`num h-16 rounded-md border text-[24px] font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed ${
+                        chosen ? 'border-field bg-field text-white' : already ? 'border-rule bg-ground text-ink-3' : 'border-rule-strong bg-paper hover:border-field hover:text-field'
+                      }`}
+                    >
+                      {b}
+                    </button>
+                  );
+                })}
               </div>
-              <p className="mt-2 text-xs text-muted">10 points for the right bucket, 3 for the one next to it.</p>
+              <p className="mt-2 text-[13px] text-ink-3">10 points for the right range, 3 for the range next to it. One pick per over.</p>
             </>
           )}
-          {error && <p role="alert" className="mt-2 text-sm text-wicket">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-[14px] text-leather">{error}</p>}
         </section>
       )}
 
       {token && mine?.predictions.length > 0 && (
-        <section aria-label="Your predictions" className="rounded-card border border-line bg-surface p-3">
-          <h2 className="mb-2 text-lg font-semibold">Your predictions</h2>
-          <ul className="space-y-1.5 text-sm">
+        <section aria-label="Your predictions" className="panel">
+          <h2 className="border-b border-rule px-4 py-2.5 text-[15px] font-semibold">Your predictions</h2>
+          <ul>
             {mine.predictions.map((p) => (
-              <li key={`${p.loop}-${p.innings}-${p.over}`} className="flex items-center justify-between gap-2">
+              <li key={`${p.loop}-${p.innings}-${p.over}`} className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2 text-[14px] last:border-0">
                 <span>Innings {p.innings}, over {p.over}: <b className="num">{p.bucket}</b></span>
                 {p.status === 'scored'
-                  ? <span className={p.points ? 'text-ok' : 'text-muted'}>{p.actualRuns} runs · +{p.points}</span>
-                  : <span className="text-muted">waiting for the over</span>}
+                  ? <span className={`num ${p.points ? 'font-semibold text-field' : 'text-ink-3'}`}>{p.actualRuns} runs, +{p.points}</span>
+                  : <span className="text-ink-3">Not scored yet</span>}
               </li>
             ))}
           </ul>
