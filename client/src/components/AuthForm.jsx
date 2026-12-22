@@ -30,7 +30,7 @@ export function AuthForm({ reason }) {
   return (
     <form onSubmit={onSubmit} className="panel p-4" aria-labelledby="auth-title">
       <h2 id="auth-title" className="text-[21px] font-bold leading-tight">{mode === 'signup' ? 'Create an account' : 'Log in'}</h2>
-      <p className="mt-0.5 text-[14px] text-ink-3">{reason}</p>
+      <p className="mt-1 pr-8 text-[14px] text-ink-2">{reason}</p>
 
       {mode === 'signup' && (
         <label className="mt-3 block text-[14px] font-medium">Display name
