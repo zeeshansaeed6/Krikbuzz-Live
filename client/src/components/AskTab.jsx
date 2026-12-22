@@ -2,6 +2,9 @@ import { useRef, useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 
+// Voice uses the browser's own speech recognition and speech synthesis (Chrome, Edge, Safari). No audio leaves the browser code we wrote.
+const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
 const SUGGESTIONS = ['Who is the top scorer?', 'How many sixes so far?', "What's the run rate?", 'Who took the most wickets?', 'How many wides?'];
 
 export function AskTab({ matchId = 'demo' }) {
@@ -9,6 +12,9 @@ export function AskTab({ matchId = 'demo' }) {
   const [question, setQuestion] = useState('');
   const [thread, setThread] = useState([]); // { question, answer?, error? }
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speak, setSpeak] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
   const endRef = useRef(null);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [thread]);
 
@@ -21,11 +27,24 @@ export function AskTab({ matchId = 'demo' }) {
     try {
       const { answer } = await api(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question: text } });
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
+      if (speak && 'speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(answer)); }
     } catch (e) {
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: e.message } : x)));
     } finally {
       setBusy(false);
     }
+  }
+
+  function listen() {
+    setVoiceError('');
+    const rec = new Recognition();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.onresult = (e) => ask(e.results[0][0].transcript);
+    rec.onerror = (e) => setVoiceError(e.error === 'not-allowed' ? 'Allow the microphone to ask by voice.' : 'Could not hear that. Try again.');
+    rec.onend = () => setListening(false);
+    setListening(true);
+    rec.start();
   }
 
   return (
@@ -56,8 +75,22 @@ export function AskTab({ matchId = 'demo' }) {
         <label htmlFor="ask-q" className="sr-only">Your question</label>
         <input id="ask-q" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} autoComplete="off" placeholder="Ask about the match"
           className="min-w-0 flex-1 rounded-lg border border-line bg-night px-3 py-2.5 text-ink placeholder:text-muted/70 focus-visible:border-accent" />
+        {Recognition && (
+          <button type="button" onClick={listen} disabled={listening || busy} aria-pressed={listening} aria-label="Ask by voice"
+            className={`rounded-lg border px-3 transition active:scale-95 disabled:opacity-60 ${listening ? 'border-wicket text-wicket' : 'border-line text-ink hover:border-accent'}`}>
+            {listening ? 'Listening…' : 'Mic'}
+          </button>
+        )}
         <button disabled={busy || !question.trim()} className="rounded-lg bg-accent px-4 font-semibold text-night transition active:scale-95 disabled:opacity-50">Ask</button>
       </form>
+      {(voiceError || Recognition) && (
+        <div className="flex items-center justify-between gap-3 px-3 pb-3 text-xs text-muted">
+          {voiceError ? <p role="alert" className="text-wicket">{voiceError}</p> : <span />}
+          {'speechSynthesis' in window && (
+            <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers aloud</label>
+          )}
+        </div>
+      )}
     </section>
   );
 }
