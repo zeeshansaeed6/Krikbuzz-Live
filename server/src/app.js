@@ -12,6 +12,8 @@ export function createApp({ simulator, hub, llm, chatLimit, askLimit }) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  // Lets a load-testing client work out its clock offset from the server's.
+  app.get('/api/time', (_req, res) => res.json({ now: Date.now() }));
   app.use('/api/auth', authRouter);
   app.use('/api/matches', matchesRouter({ simulator, hub, moderate: createModerator({ llm }), chatLimit, llm, askLimit }));
 
