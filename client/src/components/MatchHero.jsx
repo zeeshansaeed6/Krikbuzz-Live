@@ -2,6 +2,7 @@ import { currentOverBalls, partnership } from '@shared/score.js';
 import { useRef } from 'react';
 import { BallMark } from './BallMark.jsx';
 import { MagneticText, SplitFlap, usePointerFx } from './heroFx.jsx';
+import { Odometer } from './motionFx.jsx';
 import { TeamCrest } from './TeamCrest.jsx';
 
 export function MatchHeroSkeleton() {
@@ -32,7 +33,7 @@ function TeamRow({ team, index, inn, batting }) {
       </div>
       {inn && (
         <p className={`num font-display font-bold leading-none tracking-[-0.02em] ${batting ? 'text-[60px] sm:text-[84px]' : 'text-[36px] sm:text-[44px]'}`} aria-live={batting ? 'polite' : 'off'} aria-atomic="true">
-          <SplitFlap text={`${inn.runs}/${inn.wickets}`} />
+          <Odometer text={`${inn.runs}/${inn.wickets}`} />
         </p>
       )}
     </div>
