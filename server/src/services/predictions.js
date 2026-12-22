@@ -22,7 +22,9 @@ export async function currentPosition(matchId) {
 export async function nextOver(matchId, oversPerInnings) {
   const pos = await currentPosition(matchId);
   if (pos.over + 1 <= oversPerInnings) return { loop: pos.loop, innings: pos.innings, over: pos.over + 1 };
-  return null; // the last over is still being finished
+  // During the last over of the first innings, the next over to open is over 1 of the second.
+  if (pos.innings === 1) return { loop: pos.loop, innings: 2, over: 1 };
+  return null; // last over of the match: the next match starts in a moment
 }
 
 export async function submitPrediction({ userId, matchId, innings, over, bucket, oversPerInnings }) {

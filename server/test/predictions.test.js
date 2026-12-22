@@ -113,3 +113,9 @@ test('an over that never happens is voided: scored once with 0 points', async ()
   assert.equal(p.scored, true);
   assert.equal(p.points, 0);
 });
+
+test('during the last over of innings 1, the next open over is over 1 of innings 2', async () => {
+  const { nextOver } = await import('../src/services/predictions.js');
+  await bowlUntil((b) => b.loop === 3 && b.innings === 1 && b.over === 5);
+  assert.deepEqual(await nextOver('demo', 5), { loop: 3, innings: 2, over: 1 });
+});
