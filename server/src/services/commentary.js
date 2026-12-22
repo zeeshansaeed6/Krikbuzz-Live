@@ -65,7 +65,7 @@ const factsFor = (b) => ({
   team_score_after: `${b.totalRuns}/${b.totalWickets}`,
 });
 
-// ---- LLM budget: the free tier is far below one call per ball, so spend it on the big moments ----
+// ---- LLM budget: the free tier is far below one call per ball, so only the big moments use it ----
 
 export function createBudget({ perMinute, now = Date.now }) {
   let tokens = perMinute;
@@ -87,9 +87,10 @@ const isBig = (b) => b.wicket || b.batRuns >= 4;
 
 // Returns { text, source }. Never throws. Never waits longer than the LLM timeout.
 export async function buildCommentary(ball, { llm, budget, timeoutMs = 4000 }) {
-  if (llm?.enabled && budget.take(isBig(ball))) {
+  // Ordinary balls always get the template line: the LLM is kept for wickets, fours and sixes.
+  if (llm?.enabled && isBig(ball) && (llm.canSpend?.(true) ?? true) && budget.take(true)) {
     try {
-      const raw = await llm.generate({ system: SYSTEM, prompt: JSON.stringify(factsFor(ball)), timeoutMs, temperature: 0.8 });
+      const raw = await llm.generate({ low: true, system: SYSTEM, prompt: JSON.stringify(factsFor(ball)), timeoutMs, temperature: 0.8 });
       const line = raw.replace(/^["'\s]+|["'\s]+$/g, '');
       if (isGrounded(line, ball)) return { text: line, source: 'ai' };
       console.warn('commentary rejected (not grounded):', line);

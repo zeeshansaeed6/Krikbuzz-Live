@@ -7,6 +7,7 @@ import { createSimulator } from './services/simulator.js';
 import { createHub } from './services/hub.js';
 import { createBus } from './services/bus.js';
 import { createPush } from './services/push.js';
+import { withBudget } from './llm/budget.js';
 import { createGemini } from './llm/gemini.js';
 import { wireBallEvents } from './services/wiring.js';
 import { scorePending } from './services/predictions.js';
@@ -17,7 +18,7 @@ await seedAdmin(config);
 const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerInnings: config.oversPerInnings });
 await simulator.init();
 
-const llm = createGemini({ apiKey: config.geminiKey, model: config.geminiModel });
+const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget });
 const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
 wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute });

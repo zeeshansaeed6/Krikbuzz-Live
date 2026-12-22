@@ -26,7 +26,8 @@ For client development run `npm --prefix server run dev` and `npm --prefix clien
 | `JWT_SECRET` | Signs login tokens (required in production) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one admin account, created or updated on start |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | LLM for commentary, Ask and moderation |
-| `COMMENTARY_LLM_PER_MIN` | How many commentary lines per minute may use the LLM (the rest use templates) |
+| `COMMENTARY_LLM_PER_MIN` | Burst limit for commentary lines that may use the LLM. Only wickets, fours and sixes ever do; every other ball uses a template line |
+| `LLM_DAILY_BUDGET` | Most LLM calls per day, counted from midnight Pacific time (default 400). Commentary may use half; Ask, chat moderation and summaries get the rest. Once it is used up, or after a 429 from the provider, the app uses its built-in answers until the day resets |
 | `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | Speed and length of the demo match |
 
 ## Tests
