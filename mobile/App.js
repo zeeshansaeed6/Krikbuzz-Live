@@ -1,5 +1,4 @@
 import { StatusBar } from 'expo-status-bar';
-import { BlurView } from 'expo-blur';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,12 +26,12 @@ function Shell() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.ground }}>
-      <StatusBar style={t.ground === '#0e1411' ? 'light' : 'dark'} />
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
       <View style={{ paddingTop: insets.top, backgroundColor: t.paper, borderBottomWidth: 1, borderColor: t.rule }}>
         <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
           <Text style={{ color: t.ink, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 }}>Krikbuzz <Text style={{ color: t.field, fontWeight: '500' }}>Live</Text></Text>
           {!user && (
-            <Pressable onPress={() => setLoginOpen(true)} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: t.field, borderRadius: 99, paddingHorizontal: 16, height: 34, justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Pressable onPress={() => setLoginOpen(true)} accessibilityRole="button" style={{ backgroundColor: t.field, borderRadius: 6, paddingHorizontal: 16, height: 34, justifyContent: 'center' }}>
               <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Log in</Text>
             </Pressable>
           )}
@@ -46,14 +45,14 @@ function Shell() {
         {tab === 'predict' && <PredictScreen events={events} lastBall={lastBall} />}
         {tab === 'ask' && <AskScreen />}
       </View>
-      <BlurView intensity={60} tint={t.ground === '#0e1411' ? 'dark' : 'light'} style={{ flexDirection: 'row', marginHorizontal: 16, marginBottom: Math.max(insets.bottom, 10), borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: t.rule, backgroundColor: t.ground === '#0e1411' ? 'rgba(22,30,25,0.85)' : 'rgba(255,255,255,0.85)' }}>
+      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: t.rule, backgroundColor: t.paper, paddingBottom: Math.max(insets.bottom, 6) }}>
         {TABS.map(([key, label]) => (
           <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}>
             <Text style={{ color: tab === key ? t.field : t.ink3, fontWeight: tab === key ? '700' : '500', fontSize: 14 }}>{label}</Text>
-            <View style={{ height: 3, width: 24, borderRadius: 2, marginTop: 6, backgroundColor: tab === key ? t.field : 'transparent' }} />
+            <View style={{ height: 3, width: 24, marginTop: 6, backgroundColor: tab === key ? t.field : 'transparent' }} />
           </Pressable>
         ))}
-      </BlurView>
+      </View>
 
       <Modal visible={loginOpen} animationType="slide" transparent onRequestClose={() => setLoginOpen(false)}>
         <Pressable onPress={() => setLoginOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 16 }}>

@@ -39,7 +39,7 @@ export function BallMark({ ball, size = 34 }) {
 export function Chip({ label, value, hot }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 6, alignItems: 'baseline', borderRadius: 99, borderWidth: 1, borderColor: hot ? t.leather : t.rule, backgroundColor: hot ? t.leatherTint : t.ground, paddingHorizontal: 10, paddingVertical: 3 }}>
+    <View style={{ flexDirection: 'row', gap: 6, alignItems: 'baseline', borderRadius: 4, borderWidth: 1, borderColor: hot ? t.leather : t.rule, backgroundColor: hot ? t.leatherTint : t.ground, paddingHorizontal: 10, paddingVertical: 3 }}>
       <Text style={{ color: t.ink3, fontSize: 12 }}>{label}</Text>
       <Text style={[num, { color: hot ? t.leather : t.ink2, fontWeight: '600', fontSize: 13 }]}>{value}</Text>
     </View>
@@ -51,7 +51,7 @@ export function Button({ title, onPress, disabled, variant = 'solid' }) {
   const solid = variant === 'solid';
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
-      style={({ pressed }) => ({ height: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: solid ? t.field : 'transparent', borderWidth: solid ? 0 : 1, borderColor: t.rule, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      style={({ pressed }) => ({ height: 46, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: solid ? t.field : 'transparent', borderWidth: solid ? 0 : 1, borderColor: t.rule, opacity: disabled ? 0.5 : 1 })}>
       <Text style={{ color: solid ? '#fff' : t.field, fontWeight: '600', fontSize: 15 }}>{title}</Text>
     </Pressable>
   );
