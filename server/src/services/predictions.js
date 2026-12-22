@@ -85,6 +85,12 @@ export async function scorePending(matchId) {
   return scoredAny;
 }
 
+// Predictions in a row that earned points, counting back from the latest scored one.
+export function streakOf(pointsNewestFirst) {
+  const miss = pointsNewestFirst.findIndex((p) => p === 0);
+  return miss === -1 ? pointsNewestFirst.length : miss;
+}
+
 export async function leaderboard(matchId, limit = 20) {
   const rows = await Prediction.aggregate([
     { $match: { matchId, scored: true } },

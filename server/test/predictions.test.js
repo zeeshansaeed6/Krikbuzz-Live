@@ -119,3 +119,12 @@ test('during the last over of innings 1, the next open over is over 1 of innings
   await bowlUntil((b) => b.loop === 3 && b.innings === 1 && b.over === 5);
   assert.deepEqual(await nextOver('demo', 5), { loop: 3, innings: 2, over: 1 });
 });
+
+import { streakOf } from '../src/services/predictions.js';
+
+test('streak counts scoring predictions back from the latest', () => {
+  assert.equal(streakOf([]), 0);
+  assert.equal(streakOf([10, 3, 0, 10]), 2);
+  assert.equal(streakOf([0, 10]), 0);
+  assert.equal(streakOf([3, 3, 10]), 3);
+});
