@@ -218,3 +218,57 @@ test('off-topic, match-data and failing knowledge calls are handled', async () =
   assert.match(g.answer, /leg-spinner/);
   assert.doesNotMatch(REFUSAL, /googly/);
 });
+
+// ---------- LLM daily budget ----------
+
+import { withBudget } from '../src/llm/budget.js';
+
+const budgetLlm = (fail) => {
+  const calls = [];
+  return { calls, enabled: true, generate: async (o) => { calls.push(o); if (fail) throw new Error(fail); return 'ok'; } };
+};
+
+test('daily budget: stops at the limit, and commentary stops earlier than the rest', async () => {
+  const inner = budgetLlm();
+  const llm = withBudget(inner, { perDay: 4, commentaryShare: 0.5 });
+  await llm.generate({ low: true, prompt: 'a' });
+  await llm.generate({ low: true, prompt: 'b' });
+  assert.equal(llm.canSpend(true), false); // commentary used its half
+  await assert.rejects(llm.generate({ low: true, prompt: 'c' }), /budget/);
+  await llm.generate({ prompt: 'ask 1' });
+  await llm.generate({ prompt: 'ask 2' });
+  assert.equal(llm.enabled, false);
+  await assert.rejects(llm.generate({ prompt: 'ask 3' }), /budget/);
+  assert.equal(inner.calls.length, 4); // the refused calls never reached the provider
+});
+
+test('daily budget: the count restarts on the next Pacific day', async () => {
+  let t = Date.parse('2026-12-22T12:00:00Z');
+  const llm = withBudget(budgetLlm(), { perDay: 1, now: () => t });
+  await llm.generate({ prompt: 'a' });
+  assert.equal(llm.enabled, false);
+  t = Date.parse('2026-12-23T12:00:00Z');
+  assert.equal(llm.enabled, true);
+});
+
+test('daily budget: a 429 from the provider pauses calls, then they resume', async () => {
+  let t = 1_000_000;
+  const llm = withBudget(budgetLlm('LLM HTTP 429'), { perDay: 100, cooldownMs: 60_000, now: () => t });
+  await assert.rejects(llm.generate({ prompt: 'a' }), /429/);
+  assert.equal(llm.enabled, false);
+  t += 61_000;
+  assert.equal(llm.enabled, true);
+});
+
+test('commentary: only wickets, fours and sixes use the LLM', async () => {
+  const inner = budgetLlm();
+  const llm = withBudget(inner, { perDay: 100 });
+  const budget = createBudget({ perMinute: 100 });
+  const ball = (o) => ({ seq: 1, label: '0.1', over: 1, ball: 1, legal: true, batter: 'A B', bowler: 'C D', runs: 0, batRuns: 0, extraRuns: 0, extraType: null, wicket: false, dismissal: null, totalRuns: 0, totalWickets: 0, totalLegalBalls: 1, ...o });
+  await buildCommentary(ball({}), { llm, budget });
+  await buildCommentary(ball({ batRuns: 1, runs: 1 }), { llm, budget });
+  assert.equal(inner.calls.length, 0);
+  await buildCommentary(ball({ batRuns: 4, runs: 4, totalRuns: 4 }), { llm, budget });
+  assert.equal(inner.calls.length, 1);
+  assert.equal(inner.calls[0].low, undefined); // `low` is consumed by the budget wrapper, not sent on
+});
