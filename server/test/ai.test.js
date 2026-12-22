@@ -185,3 +185,12 @@ test('keyword parser understands match-level questions', () => {
   assert.equal(t('who will win the match?'), 'unsupported');
   assert.equal(t('who is the best bowler'), 'top_wicket_taker');
 });
+
+test('keyword parser understands captain and squad questions', () => {
+  assert.equal(ruleBasedParse('who is the captain of both the teams').type, 'captains');
+  assert.equal(ruleBasedParse('who captains the Dune Lions').type, 'captains');
+  assert.equal(ruleBasedParse('show the squad').type, 'squad');
+  assert.equal(ruleBasedParse('list all players of Harbor Hawks').params.team, 1);
+  assert.equal(ruleBasedParse('playing XI of DL').params.team, 2);
+  assert.equal(validatePlan({ type: 'squad', params: { team: 7 } }, 5), null);
+});
