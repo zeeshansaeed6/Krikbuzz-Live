@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { api } from '../api';
+import { useAuth } from '../auth';
+import { speak } from '../voice';
 import { Button, Card } from '../components';
 import { fonts, useTheme } from '../theme';
 
@@ -12,6 +14,18 @@ export function AskScreen() {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const scroll = useRef(null);
+  const { token } = useAuth();
+  const [voice, setVoice] = useState({ index: -1, state: '' });
+
+  async function listen(index, text) {
+    setVoice({ index, state: 'loading' });
+    try {
+      await speak(text, token);
+      setVoice({ index, state: 'playing' });
+    } catch (e) {
+      setVoice({ index, state: e.message });
+    }
+  }
 
   async function ask(q) {
     const text = q.trim();
@@ -55,6 +69,10 @@ export function AskScreen() {
                 <>
                   <Text style={{ color: t.ink, fontSize: 15, lineHeight: 21 }}>{x.answer}</Text>
                   {x.general && <Text style={{ color: t.ink3, fontSize: 12, marginTop: 6 }}>General cricket knowledge, not from this match's data.</Text>}
+                  <Pressable onPress={() => listen(i, x.answer)} disabled={voice.index === i && voice.state === 'loading'} accessibilityRole="button" accessibilityLabel="Read the answer aloud" hitSlop={8} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+                    <Text style={{ color: t.field, fontWeight: '700', fontSize: 13 }}>{voice.index === i && voice.state === 'loading' ? 'Loading voice...' : 'Listen'}</Text>
+                  </Pressable>
+                  {voice.index === i && voice.state && voice.state !== 'loading' && voice.state !== 'playing' ? <Text style={{ color: t.ink3, fontSize: 12, marginTop: 4 }}>{voice.state}</Text> : null}
                 </>
               ) : x.error ? <Text style={{ color: t.leatherInk }}>{x.error}</Text> : <Text style={{ color: t.ink3 }}>Working on it...</Text>}
             </Card>
