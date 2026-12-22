@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { matchInfo } from '../services/matchData.js';
 import { predictionsRouter } from './predictions.js';
+import { chatRouter } from './chat.js';
 import { ballsSince, getSnapshot, isKnownMatch } from '../services/matchService.js';
 
-export function matchesRouter({ simulator }) {
+export function matchesRouter({ simulator, hub, moderate, chatLimit }) {
   const router = Router();
   const oversPerInnings = simulator.oversPerInnings;
 
@@ -26,6 +27,7 @@ export function matchesRouter({ simulator }) {
   });
 
   router.use('/:id', predictionsRouter({ oversPerInnings }));
+  router.use('/:id', chatRouter({ hub, moderate, rateLimit: chatLimit }));
 
   return router;
 }

@@ -3,16 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authRouter } from './routes/auth.js';
+import { createModerator } from './services/moderation.js';
 import { matchesRouter } from './routes/matches.js';
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
-export function createApp({ simulator }) {
+export function createApp({ simulator, hub, llm, chatLimit }) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter);
-  app.use('/api/matches', matchesRouter({ simulator }));
+  app.use('/api/matches', matchesRouter({ simulator, hub, moderate: createModerator({ llm }), chatLimit }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 

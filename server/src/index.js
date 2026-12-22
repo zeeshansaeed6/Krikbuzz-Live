@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import { seedAdmin } from './seedAdmin.js';
 import { createSimulator } from './services/simulator.js';
 import { createHub } from './services/hub.js';
+import { createGemini } from './llm/gemini.js';
 import { wireBallEvents } from './services/wiring.js';
 import { scorePending } from './services/predictions.js';
 
@@ -14,11 +15,12 @@ await seedAdmin(config);
 const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerInnings: config.oversPerInnings });
 await simulator.init();
 
+const llm = createGemini({ apiKey: config.geminiKey, model: config.geminiModel });
 const hub = createHub();
 wireBallEvents({ simulator, hub });
 await scorePending('demo'); // catch up on any over that finished while the server was down
 simulator.start();
 
-const server = http.createServer(createApp({ simulator, hub }));
+const server = http.createServer(createApp({ simulator, hub, llm }));
 hub.attach(server);
 server.listen(config.port, () => console.log(`Krikbuzz Live on :${config.port}`));

@@ -11,6 +11,8 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
   adminEmail: process.env.ADMIN_EMAIL || '',
   adminPassword: process.env.ADMIN_PASSWORD || '',
+  geminiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
   ballIntervalMs: Number(process.env.BALL_INTERVAL_MS) || 2500,
   oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
 };
