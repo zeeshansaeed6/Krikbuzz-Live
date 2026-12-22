@@ -8,7 +8,7 @@ const overJustFinished = (b) => (b.legal && b.totalLegalBalls % 6 === 0) || b.in
 
 // Connects the simulator's events to everything that reacts to a ball.
 // Everything after the broadcast runs in the background: a slow job never delays the live feed.
-export function wireBallEvents({ simulator, hub, llm, commentaryPerMinute = 8 }) {
+export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute = 8 }) {
   const budget = createBudget({ perMinute: commentaryPerMinute });
   const commentaryJobs = new Set(); // runs beside the chain: a slow LLM must not delay scoring jobs
   const MAX_IN_FLIGHT = 4; // beyond this, balls get the template line straight away
@@ -28,6 +28,13 @@ export function wireBallEvents({ simulator, hub, llm, commentaryPerMinute = 8 })
       .catch((err) => console.error('commentary failed:', err.message))
       .finally(() => commentaryJobs.delete(job));
     commentaryJobs.add(job);
+
+    if (ball.wicket && push?.enabled) {
+      const job = push.notifyWicket(ball)
+        .catch((err) => console.error('wicket push failed:', err.message))
+        .finally(() => commentaryJobs.delete(job));
+      commentaryJobs.add(job);
+    }
 
     if (ball.inningsEnd) {
       const job = (async () => {

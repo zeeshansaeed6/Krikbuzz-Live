@@ -6,6 +6,7 @@ import { seedAdmin } from './seedAdmin.js';
 import { createSimulator } from './services/simulator.js';
 import { createHub } from './services/hub.js';
 import { createBus } from './services/bus.js';
+import { createPush } from './services/push.js';
 import { createGemini } from './llm/gemini.js';
 import { wireBallEvents } from './services/wiring.js';
 import { scorePending } from './services/predictions.js';
@@ -18,10 +19,11 @@ await simulator.init();
 
 const llm = createGemini({ apiKey: config.geminiKey, model: config.geminiModel });
 const hub = createHub({ bus: await createBus(config.redisUrl) });
-wireBallEvents({ simulator, hub, llm, commentaryPerMinute: config.commentaryPerMinute });
+const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
+wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute });
 await scorePending('demo'); // catch up on any over that finished while the server was down
 if (config.runSimulator) simulator.start(); // with several instances, only one runs the match clock
 
-const server = http.createServer(createApp({ simulator, hub, llm }));
+const server = http.createServer(createApp({ simulator, hub, llm, push }));
 hub.attach(server);
 server.listen(config.port, () => console.log(`Krikbuzz Live on :${config.port}`));

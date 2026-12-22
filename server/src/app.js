@@ -3,18 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authRouter } from './routes/auth.js';
+import { createPush } from './services/push.js';
+import { pushRouter } from './routes/push.js';
 import { createModerator } from './services/moderation.js';
 import { matchesRouter } from './routes/matches.js';
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
-export function createApp({ simulator, hub, llm, chatLimit, askLimit }) {
+export function createApp({ simulator, hub, llm, chatLimit, askLimit, push = createPush() }) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   // Lets a load-testing client work out its clock offset from the server's.
   app.get('/api/time', (_req, res) => res.json({ now: Date.now() }));
   app.use('/api/auth', authRouter);
+  app.use('/api/push', pushRouter({ push }));
   app.use('/api/matches', matchesRouter({ simulator, hub, moderate: createModerator({ llm }), chatLimit, llm, askLimit }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
