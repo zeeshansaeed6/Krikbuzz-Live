@@ -92,3 +92,7 @@ Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Ever
 One Docker image runs everything. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works). `render.yaml` is included for Render.
 
 Set `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `GEMINI_API_KEY` on the host. Free hosts put idle services to sleep: point an uptime monitor at `/api/health` every 5 minutes so the demo match keeps going. Balls continue from the last stored `seq` after any restart.
+
+## Mobile app
+
+The `mobile/` folder is an Expo app (Live, Predict and Ask) for the same match. See [mobile/README.md](mobile/README.md) to run it in Expo Go.
