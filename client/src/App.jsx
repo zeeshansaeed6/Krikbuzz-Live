@@ -7,6 +7,7 @@ import { PlayerTables } from './components/PlayerTables.jsx';
 import { ConnectionBanner } from './components/ConnectionBanner.jsx';
 import { PredictTab } from './components/PredictTab.jsx';
 import { ChatTab } from './components/ChatTab.jsx';
+import { AskTab } from './components/AskTab.jsx';
 import { BottomNav, PanelTabs } from './components/Tabs.jsx';
 
 export function App() {
@@ -45,6 +46,7 @@ export function App() {
           <PanelTabs tab={panelTab} onChange={setTab} />
           {panelTab === 'predict' && <PredictTab balls={balls} events={events} />}
           {panelTab === 'chat' && <ChatTab events={events} />}
+          {panelTab === 'ask' && <AskTab />}
         </aside>
       </div>
       <BottomNav tab={tab} onChange={setTab} />
