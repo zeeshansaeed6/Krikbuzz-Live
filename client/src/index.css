@@ -79,3 +79,24 @@ p { text-wrap: pretty; }
 
 :focus-visible { outline: 2px solid var(--color-field); outline-offset: 2px; border-radius: 4px; }
 .night :focus-visible { outline-color: #eef2f9; }
+
+/* Hero effects. All of them switch off under reduced motion and on touch screens. */
+.flap {
+  display: inline-block;
+  min-width: 0.62em;
+  text-align: center;
+  padding: 0 0.04em;
+  border-radius: 0.08em;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.12) 49%, rgb(0 0 0 / 0.35) 49% 51%, rgb(255 255 255 / 0.07) 51%);
+}
+.mag { display: inline-block; transition: transform 0.45s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.ground-lit {
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(circle 170px at var(--mx, -999px) var(--my, -999px), #000 0, transparent 100%);
+  mask-image: radial-gradient(circle 170px at var(--mx, -999px) var(--my, -999px), #000 0, transparent 100%);
+}
+.hero-ground { --light: 0; }
+.hero-ground .ground-lit { opacity: calc(var(--light) * 0.9); transition: opacity 0.3s; }
+@media (prefers-reduced-motion: reduce) {
+  .mag, .hero-ground .ground-lit { transition: none; }
+}

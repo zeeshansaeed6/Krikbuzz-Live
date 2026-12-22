@@ -1,5 +1,7 @@
 import { currentOverBalls, partnership } from '@shared/score.js';
+import { useRef } from 'react';
 import { BallMark } from './BallMark.jsx';
+import { MagneticText, SplitFlap, usePointerFx } from './heroFx.jsx';
 import { TeamCrest } from './TeamCrest.jsx';
 
 export function MatchHeroSkeleton() {
@@ -13,9 +15,9 @@ export function MatchHeroSkeleton() {
 }
 
 // An aerial view of the ground drawn with lines: boundary, the 30-yard circle, the pitch and its creases.
-function Ground() {
+function Ground({ lit }) {
   return (
-    <svg viewBox="0 0 800 520" aria-hidden="true" className="pointer-events-none absolute -right-[12%] top-1/2 h-[135%] -translate-y-1/2 opacity-[0.16]" fill="none" stroke="#eef2f9" strokeWidth="2">
+    <svg viewBox="0 0 800 520" aria-hidden="true" className={`pointer-events-none absolute -right-[12%] top-1/2 h-[135%] -translate-y-1/2 ${lit ? 'ground-lit' : 'opacity-[0.07]'}`} fill="none" stroke="#eef2f9" strokeWidth="2">
       <ellipse cx="400" cy="260" rx="385" ry="245" />
       <ellipse cx="400" cy="260" rx="230" ry="148" strokeDasharray="6 8" />
       <rect x="384" y="150" width="32" height="220" />
@@ -43,7 +45,7 @@ function TeamRow({ team, index, inn, batting }) {
       </div>
       {inn && (
         <p className={`num font-display font-bold leading-none tracking-[-0.02em] ${batting ? 'text-[60px] sm:text-[84px]' : 'text-[36px] sm:text-[44px]'}`} aria-live={batting ? 'polite' : 'off'} aria-atomic="true">
-          {inn.runs}<span className="text-white/40">/</span>{inn.wickets}
+          <SplitFlap text={`${inn.runs}/${inn.wickets}`} />
         </p>
       )}
     </div>
@@ -61,12 +63,15 @@ export function MatchHero({ info, match, user, onLogin }) {
   const pct = inn ? Math.min(100, (chase ? inn.runs / match.target : inn.legalBalls / total) * 100) : 0;
   const status = match.result || (chase ? `Need ${chase.need} from ${chase.ballsLeft} ball${chase.ballsLeft === 1 ? '' : 's'}` : match.target ? `Target ${match.target}` : 'First innings');
 
+  const ref = useRef(null);
+  usePointerFx(ref);
   return (
-    <section aria-label="Scoreboard" className="night hero-ground relative isolate overflow-hidden rounded-lg">
+    <section ref={ref} aria-label="Scoreboard" className="night hero-ground relative isolate overflow-hidden rounded-lg">
       <Ground />
+      <Ground lit />
       <div className="relative p-5 sm:p-8">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-[22px] font-semibold text-white/85">{info.title}</h2>
+          <h2 className="font-display text-[22px] font-semibold text-white/85"><MagneticText text={info.title} /></h2>
           {match.result
             ? <span className="rounded bg-white/15 px-2 py-0.5 text-[13px] font-semibold">Match complete</span>
             : <span className="rounded bg-leather px-2 py-0.5 text-[13px] font-bold text-white">LIVE</span>}
@@ -81,7 +86,7 @@ export function MatchHero({ info, match, user, onLogin }) {
             </div>
 
             <div className="mt-6 border-t border-white/20 pt-4" aria-live="polite">
-              <p className="font-display text-[30px] font-semibold leading-tight">{status}</p>
+              <p className="font-display text-[26px] font-semibold leading-tight sm:text-[30px]"><SplitFlap text={status} /></p>
               {!match.result && (
                 <>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label={chase ? 'Runs scored towards the target' : 'Balls bowled in the innings'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
