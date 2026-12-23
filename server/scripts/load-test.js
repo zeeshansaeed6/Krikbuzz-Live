@@ -28,6 +28,7 @@ function connect(c) {
   c.ws = new WebSocket(`${WS_BASE}/ws?matchId=demo&since=${c.lastSeq}`);
   c.ws.on('message', (d) => {
     const m = JSON.parse(d);
+    if (m.type === 'synced' && !c.readyAt) { c.readyAt = Date.now() + c.offset; c.readyLocal = performance.now(); }
     if (m.type !== 'ball') return;
     const at = Date.now() + c.offset;
     if (c.got.has(m.seq)) c.dupes++;
@@ -43,6 +44,7 @@ const snap = await (await fetch(`${BASE}/api/matches/demo/scorecard`)).json();
 const startSeq = snap.lastSeq;
 console.log(`Target ${BASE}  clients=${CLIENTS}  duration=${SECONDS}s  clock offset=${offset.toFixed(0)}ms  starting after seq ${startSeq}`);
 
+const connectStart = performance.now();
 for (let i = 0; i < CLIENTS; i++) {
   const c = { id: i, offset, lastSeq: startSeq, got: new Map(), dupes: 0, errors: [], drops: i % 5 === 0 };
   clients.push(c);
@@ -60,6 +62,9 @@ clients.forEach((c) => c.ws.close());
 // ---- Judge the run ----
 const lastSeq = Math.max(...clients.map((c) => c.lastSeq));
 const seqs = Array.from({ length: lastSeq - startSeq }, (_, i) => startSeq + 1 + i);
+const allReadyAt = Math.max(...clients.map((c) => c.readyAt ?? Infinity));
+const connectMs = Math.max(...clients.map((c) => (c.readyLocal ?? Infinity) - connectStart));
+let settling = 0; // balls bowled before all clients were connected: they arrive by replay, so they say nothing about live delivery
 let missing = 0, late = 0, worst = 0, spreadWorst = 0;
 const latencies = [];
 for (const c of clients) {
@@ -67,6 +72,7 @@ for (const c of clients) {
     const rec = c.got.get(s);
     if (!rec) { missing++; continue; }
     if (c.drops) continue; // reconnected clients get a replay, so only completeness counts for them
+    if (rec.created < allReadyAt) { if (c.id === 1) settling++; continue; }
     const lat = rec.at - rec.created;
     latencies.push(lat);
     worst = Math.max(worst, lat);
@@ -79,6 +85,8 @@ const pct = (p) => latencies[Math.min(latencies.length - 1, Math.floor(latencies
 const dupes = clients.reduce((s, c) => s + c.dupes, 0);
 
 console.log(`Balls bowled during the run: ${seqs.length} (seq ${seqs[0]}..${seqs.at(-1)})`);
+console.log(`Connection time: all ${CLIENTS} clients connected and synced after ${Number.isFinite(connectMs) ? connectMs.toFixed(0) + ' ms' : 'never (some did not sync)'}`);
+console.log(`Balls bowled while connecting (not counted for speed, still counted for missing): ${settling}`);
 console.log(`Missing deliveries (client x ball): ${missing}`);
 console.log(`Duplicate deliveries: ${dupes}`);
 console.log(`Latency from the ball being stored, steady clients: p50=${pct(0.5).toFixed(0)}ms p95=${pct(0.95).toFixed(0)}ms worst=${worst.toFixed(0)}ms`);
@@ -91,7 +99,7 @@ for (const c of clients) {
   if (c.drops) continue;
   for (const s of seqs) {
     const rec = c.got.get(s);
-    if (!rec || !rec.timing || rec.at - rec.created <= LIMIT_MS) continue;
+    if (!rec || !rec.timing || rec.created < allReadyAt || rec.at - rec.created <= LIMIT_MS) continue;
     const row = bySeq.get(s) || { lateClients: 0, total: [], after: [], timing: rec.timing, created: rec.created };
     row.lateClients++;
     row.total.push(rec.at - rec.created);
