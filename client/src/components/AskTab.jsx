@@ -7,7 +7,7 @@ import { inputClass, primaryButton } from './AuthForm.jsx';
 // Voice uses the browser's own speech recognition and speech synthesis (Chrome, Edge, Safari).
 const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
-const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'How many balls are left?', 'What is a googly?', 'Explain the LBW rule'];
+const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'How many balls are left?', 'Who took the most wickets?', 'What is the run rate?'];
 
 // The voice endpoint takes up to 300 characters, so cut at a sentence end.
 const spoken = (text) => {
@@ -51,8 +51,8 @@ export function AskTab({ matchId = 'demo' }) {
     setQuestion('');
     setThread((t) => [...t, { question: text }]);
     try {
-      const { answer, source } = await api(`/matches/${matchId}/ask`, { method: 'POST', body: { question: text } });
-      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer, general: source === 'cricket-ai' } : x)));
+      const { answer } = await api(`/matches/${matchId}/ask`, { method: 'POST', body: { question: text } });
+      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
       if (speak) say(spoken(answer));
     } catch (e) {
       setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: e.message } : x)));
@@ -90,10 +90,7 @@ export function AskTab({ matchId = 'demo' }) {
             <div key={i}>
               <p className="text-[14px] font-semibold">{t.question}</p>
               {t.answer ? (
-                <>
-                  <p className="mt-0.5 text-[14px] text-ink-2"><ScrambleText text={t.answer} animate={i === thread.length - 1} /></p>
-                  {t.general && <p className="mt-1 text-[12px] text-ink-3">General cricket knowledge, not from this match's data.</p>}
-                </>
+<p className="mt-0.5 text-[14px] text-ink-2"><ScrambleText text={t.answer} animate={i === thread.length - 1} /></p>
               )
                 : t.error ? <p role="alert" className="mt-0.5 text-[14px] text-leather-ink">{t.error}</p>
                 : <div className="skeleton mt-1.5 h-4 w-48" aria-label="Working on it" />}

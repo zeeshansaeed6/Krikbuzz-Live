@@ -1,6 +1,8 @@
 // Contract tests: run against any running server.
 //   BASE_URL=https://your-app.example npm run test:contract
-// Optional: ADMIN_EMAIL and ADMIN_PASSWORD to also test the admin-only simulate call.
+// Read-only by default: it never creates accounts, predictions, chat messages or balls, so it is safe on the live site.
+// The tests that write run only with CONTRACT_WRITES=true. Use that only against a server with a throwaway database
+// (not one started with the production MONGODB_URI). Add ADMIN_EMAIL and ADMIN_PASSWORD to also test simulate.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
@@ -19,8 +21,11 @@ const call = async (method, path, body, token) => {
 };
 const signup = async (tag) => (await call('POST', '/api/auth/signup', { email: `${tag}-${run}@example.com`, password: 'secret123', name: `Tester ${tag}` })).body;
 
+const WRITES = process.env.CONTRACT_WRITES === 'true';
+const writes = { skip: WRITES ? false : 'writes data; set CONTRACT_WRITES=true against a throwaway database' };
+
 let fan;
-before(async () => { fan = await signup('fan'); });
+before(async () => { if (WRITES) fan = await signup('fan'); });
 
 test('GET /api/health', async () => {
   const r = await call('GET', '/api/health');
@@ -28,7 +33,7 @@ test('GET /api/health', async () => {
   assert.deepEqual(r.body, { status: 'ok' });
 });
 
-test('signup and login return { token, user }; wrong password is 401', async () => {
+test('signup and login return { token, user }; wrong password is 401', writes, async () => {
   assert.ok(fan.token && fan.user.email);
   assert.equal(fan.user.role, 'fan');
   const login = await call('POST', '/api/auth/login', { email: fan.user.email, password: 'secret123' });
@@ -38,7 +43,7 @@ test('signup and login return { token, user }; wrong password is 401', async () 
   assert.equal((await call('POST', '/api/auth/signup', { email: fan.user.email, password: 'secret123', name: 'dup' })).status, 409);
 });
 
-test('a fan cannot make themselves admin at signup', async () => {
+test('a fan cannot make themselves admin at signup', writes, async () => {
   const r = await call('POST', '/api/auth/signup', { email: `sneaky-${run}@example.com`, password: 'secret123', name: 'S', role: 'admin' });
   assert.equal(r.body.user.role, 'fan');
 });
@@ -90,7 +95,11 @@ test('WebSocket: reconnect with since replays missed balls in order, then goes l
   assert.ok(Number.isInteger(balls[0].seq));
 });
 
-test('predictions: needs login, validates, accepts one per over, locks started overs', async () => {
+test('predictions: login is required (read-only check)', async () => {
+  assert.equal((await call('POST', '/api/matches/demo/predictions', { innings: 1, over: 1, bucket: '0-5' })).status, 401);
+});
+
+test('predictions: validates, accepts one per over, locks started overs', writes, async () => {
   assert.equal((await call('POST', '/api/matches/demo/predictions', { innings: 1, over: 1, bucket: '0-5' })).status, 401);
   assert.equal((await call('POST', '/api/matches/demo/predictions', { innings: 1, over: 1, bucket: '99' }, fan.token)).status, 400);
 
@@ -117,7 +126,11 @@ test('GET /leaderboard returns a list', async () => {
   assert.ok(Array.isArray(r.body.leaderboard));
 });
 
-test('chat: posts a message; abuse is 422; the 6th message in 10 s is 429', async () => {
+test('chat: login is required (read-only check)', async () => {
+  assert.equal((await call('POST', '/api/matches/demo/chat', { text: 'hi' })).status, 401);
+});
+
+test('chat: posts a message; abuse is 422; the 6th message in 10 s is 429', writes, async () => {
   const user = await signup('chat');
   const ok = await call('POST', '/api/matches/demo/chat', { text: 'Brilliant over!' }, user.token);
   assert.equal(ok.status, 201);
@@ -129,21 +142,21 @@ test('chat: posts a message; abuse is 422; the 6th message in 10 s is 429', asyn
 });
 
 test('ask: answers from stored data and refuses what it cannot know', async () => {
-  const good = await call('POST', '/api/matches/demo/ask', { question: 'Who is the top scorer?' }, fan.token);
+  const good = await call('POST', '/api/matches/demo/ask', { question: 'Who is the top scorer?' });
   assert.equal(good.status, 200);
   assert.equal(typeof good.body.answer, 'string');
   assert.match(good.body.answer, /\d/);
-  const refused = await call('POST', '/api/matches/demo/ask', { question: 'Who will win the World Cup in 2030?' }, fan.token);
+  const refused = await call('POST', '/api/matches/demo/ask', { question: 'Who will win the World Cup in 2030?' });
   assert.equal(refused.status, 200);
   assert.ok(!/\d/.test(refused.body.answer), 'a refusal must not contain made-up numbers: ' + refused.body.answer);
 });
 
 test('simulate is admin only', async () => {
   assert.equal((await call('POST', '/api/matches/demo/simulate')).status, 401);
-  assert.equal((await call('POST', '/api/matches/demo/simulate', null, fan.token)).status, 403);
+  if (fan) assert.equal((await call('POST', '/api/matches/demo/simulate', null, fan.token)).status, 403);
 });
 
-test('simulate works for the admin (set ADMIN_EMAIL and ADMIN_PASSWORD to run)', { skip: !process.env.ADMIN_EMAIL }, async () => {
+test('simulate works for the admin (set ADMIN_EMAIL, ADMIN_PASSWORD and CONTRACT_WRITES=true to run)', { skip: !process.env.ADMIN_EMAIL || !WRITES }, async () => {
   const login = await call('POST', '/api/auth/login', { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   assert.equal(login.body.user.role, 'admin');
   const r = await call('POST', '/api/matches/demo/simulate', null, login.body.token);
