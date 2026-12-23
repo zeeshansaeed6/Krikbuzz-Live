@@ -1,3 +1,5 @@
+import { performance } from 'node:perf_hooks';
+import { msSince, round1 } from './timing.js';
 import { EventEmitter } from 'node:events';
 import { Ball, ballToJson } from '../models/Ball.js';
 import { battingTeam, bowlingTeam, MATCH_ID } from './matchData.js';
@@ -96,6 +98,7 @@ export function createSimulator({ matchId = MATCH_ID, intervalMs = 2500, oversPe
     };
     // Save first. Only a stored ball is ever broadcast.
     let saved;
+    const saveStart = performance.now();
     try {
       saved = await Ball.create(doc);
     } catch (err) {
@@ -108,7 +111,7 @@ export function createSimulator({ matchId = MATCH_ID, intervalMs = 2500, oversPe
     seq += 1;
     state = saved.inningsEnd ? nextInnings(after, after.runs) : after;
     const json = ballToJson(saved);
-    events.emit('ball', json);
+    events.emit('ball', { ...json, timing: { saveMs: round1(msSince(saveStart)) } }); // timing is for the live message only, never stored
     return json;
   }
 

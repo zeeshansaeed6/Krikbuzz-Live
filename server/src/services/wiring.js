@@ -1,3 +1,5 @@
+import { performance } from 'node:perf_hooks';
+import { createLoopLag, msSince, round1 } from './timing.js';
 import { leaderboard, scorePending } from './predictions.js';
 import { Ball } from '../models/Ball.js';
 import { battingTeam } from './matchData.js';
@@ -8,7 +10,8 @@ const overJustFinished = (b) => (b.legal && b.totalLegalBalls % 6 === 0) || b.in
 
 // Connects the simulator's events to everything that reacts to a ball.
 // Everything after the broadcast runs in the background: a slow job never delays the live feed.
-export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute = 8 }) {
+export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute = 8, timingLog = null }) {
+  const loopLag = createLoopLag();
   const budget = createBudget({ perMinute: commentaryPerMinute });
   const commentaryJobs = new Set(); // runs beside the chain: a slow LLM must not delay scoring jobs
   const MAX_IN_FLIGHT = 4; // beyond this, balls get the template line straight away
@@ -18,7 +21,15 @@ export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute 
   };
 
   simulator.events.on('ball', (ball) => {
-    hub.broadcast(ball.matchId, { type: 'ball', ...ball }); // 1. every fan gets the ball first
+    // 1. every fan gets the ball first. `timing` lets a client tell where a late ball lost its time.
+    const lag = loopLag.take();
+    const sentAt = Date.now();
+    const sendStart = performance.now();
+    hub.broadcast(ball.matchId, { type: 'ball', ...ball, timing: { ...ball.timing, loopMaxMs: round1(lag.maxMs), loopP99Ms: round1(lag.p99Ms), sentAt } });
+    if (timingLog) {
+      const broadcastMs = round1(msSince(sendStart));
+      timingLog(`ball seq=${ball.seq} save=${ball.timing?.saveMs}ms broadcast=${broadcastMs}ms loopMax=${round1(lag.maxMs)}ms loopP99=${round1(lag.p99Ms)}ms sinceCreated=${sentAt - new Date(ball.createdAt).getTime()}ms fans=${hub.clientCount(ball.matchId)}`);
+    }
 
     const job = buildCommentary(ball, { llm: commentaryJobs.size >= MAX_IN_FLIGHT ? null : llm, budget })
       .then(async ({ text, source }) => {

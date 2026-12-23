@@ -21,7 +21,7 @@ await simulator.init();
 const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget });
 const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
-wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute });
+wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute, timingLog: config.ballTimingLog ? console.log : null });
 await scorePending('demo'); // catch up on any over that finished while the server was down
 if (config.runSimulator) simulator.start(); // with several instances, only one runs the match clock
 
