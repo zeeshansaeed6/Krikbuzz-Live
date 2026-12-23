@@ -31,7 +31,7 @@ function connect(c) {
     if (m.type !== 'ball') return;
     const at = Date.now() + c.offset;
     if (c.got.has(m.seq)) c.dupes++;
-    c.got.set(m.seq, { at, created: new Date(m.createdAt).getTime() });
+    c.got.set(m.seq, { at, created: new Date(m.createdAt).getTime(), timing: m.timing });
     if (!firstSeen.has(m.seq) || firstSeen.get(m.seq) > at) firstSeen.set(m.seq, at);
     if (m.seq > c.lastSeq) c.lastSeq = m.seq;
   });
@@ -84,6 +84,35 @@ console.log(`Duplicate deliveries: ${dupes}`);
 console.log(`Latency from the ball being stored, steady clients: p50=${pct(0.5).toFixed(0)}ms p95=${pct(0.95).toFixed(0)}ms worst=${worst.toFixed(0)}ms`);
 console.log(`Slowest client vs fastest client for one ball: ${spreadWorst.toFixed(0)}ms`);
 console.log(`Deliveries over ${LIMIT_MS}ms: ${late}`);
+// ---- Where did the slow ones lose their time? (needs the server's per-ball `timing`) ----
+// created -> sentAt is the database save plus any wait before sending; sentAt -> received is the network, the proxy and fan-out.
+const bySeq = new Map();
+for (const c of clients) {
+  if (c.drops) continue;
+  for (const s of seqs) {
+    const rec = c.got.get(s);
+    if (!rec || !rec.timing || rec.at - rec.created <= LIMIT_MS) continue;
+    const row = bySeq.get(s) || { lateClients: 0, total: [], after: [], timing: rec.timing, created: rec.created };
+    row.lateClients++;
+    row.total.push(rec.at - rec.created);
+    row.after.push(rec.at - rec.timing.sentAt);
+    bySeq.set(s, row);
+  }
+}
+const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] ?? 0;
+const causes = { 'database save over 500 ms': 0, 'server busy (event loop over 200 ms)': 0, 'after the server sent it (network, proxy)': 0, 'none of these': 0 };
+if (bySeq.size) console.log('Slow balls (seq: clients late, total, save, other server time, event-loop max, after send):');
+for (const [s, r] of [...bySeq].sort((a, b) => a[0] - b[0])) {
+  const server = r.timing.sentAt - r.created;
+  const other = server - r.timing.saveMs;
+  const afterMedian = median(r.after);
+  const cause = r.timing.saveMs > 500 ? 'database save over 500 ms' : r.timing.loopMaxMs > 200 ? 'server busy (event loop over 200 ms)' : afterMedian > 500 ? 'after the server sent it (network, proxy)' : 'none of these';
+  causes[cause]++;
+  console.log(`  ${s}: ${r.lateClients} late, total ${median(r.total).toFixed(0)}ms = save ${r.timing.saveMs}ms + other server ${other.toFixed(0)}ms (loop max ${r.timing.loopMaxMs}ms) + after send ${afterMedian.toFixed(0)}ms  -> ${cause}`);
+}
+if (bySeq.size) console.log('Cause of each slow ball:', JSON.stringify(causes));
+else if (late === 0) console.log('No slow balls in this run.');
+else console.log('Slow balls had no `timing` (older server): cannot attribute them.');
 console.log(`Reconnecting clients: ${clients.filter((c) => c.drops).length}, connection errors: ${clients.reduce((s, c) => s + c.errors.length, 0)}`);
 
 const pass = seqs.length >= 3 && missing === 0 && late === 0 && dupes === 0;
