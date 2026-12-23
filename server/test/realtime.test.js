@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
-import { ballsSince } from '../src/services/matchService.js';
+import { ballStream } from '../src/services/matchService.js';
 
 // Hooks that let a test bowl balls in the middle of a replay (client already joined the room).
 let beforeRead = null; // runs before the DB read: new balls end up in the read AND in the buffer
@@ -10,11 +10,10 @@ let t;
 before(async () => {
   t = await startTestServer({
     hubOptions: {
-      fetchBallsSince: async (matchId, since) => {
+      streamBalls: async function* (matchId, since) {
         if (beforeRead) await beforeRead();
-        const balls = await ballsSince(matchId, since);
+        yield* ballStream(matchId, since);
         if (afterRead) await afterRead();
-        return balls;
       },
     },
   });

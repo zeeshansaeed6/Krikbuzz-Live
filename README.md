@@ -68,7 +68,7 @@ Auth is `Authorization: Bearer <token>`.
 - `{"type":"commentary","seq":n,"text":"..."}`: the AI line for a ball, sent a moment after the ball.
 - `{"type":"leaderboard","leaderboard":[...]}`: pushed after an over is scored.
 - `{"type":"chat","message":{...}}`: a new chat message.
-- `{"type":"synced"}`: replay finished, live balls follow. `{"type":"resync"}`: you were too far behind, reload the scorecard.
+- `{"type":"synced"}`: replay finished, live balls follow. A connection with `since=<seq>` receives every ball after that `seq`, in order, however far back it is: the server streams from the database and waits for slow clients, and live balls that arrive meanwhile are sent after the replay. (32,000 balls take about 2 s locally.) The server no longer sends `resync`; clients still handle it.
 
 ## How it is built
 
