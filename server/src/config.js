@@ -35,6 +35,11 @@ export const config = {
   runSimulator: process.env.RUN_SIMULATOR !== 'false',
   ballIntervalMs: Number(process.env.BALL_INTERVAL_MS) || 2500,
   oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
+  // Password reset email. Links are built from APP_URL, never from the request's Host header.
+  appUrl: (process.env.APP_URL || '').replace(/\/+$/, ''),
+  resendApiKey: process.env.RESEND_API_KEY || '',
+  mailFrom: process.env.MAIL_FROM || '',
+  mailDailyCap: Math.min(Number(process.env.MAIL_DAILY_CAP) || 80, 99), // below Resend's free 100 a day
 };
 
 if (process.env.NODE_ENV === 'production' && (process.env.JWT_SECRET || '').length < 32) throw new Error('JWT_SECRET is required in production and must be at least 32 characters');
