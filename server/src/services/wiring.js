@@ -4,9 +4,10 @@ import { leaderboard, scorePending } from './predictions.js';
 import { Ball } from '../models/Ball.js';
 import { battingTeam } from './matchData.js';
 import { buildSummary, saveSummary } from './summary.js';
-import { buildCommentary, createBudget, saveCommentary } from './commentary.js';
+import { buildOverCommentary, createBudget, saveCommentary, templateLine } from './commentary.js';
 
 const overJustFinished = (b) => (b.legal && b.totalLegalBalls % 6 === 0) || b.inningsEnd;
+const MAX_GROUP = 10; // an over full of wides still gets its AI lines in one call of sensible size
 
 // Connects the simulator's events to everything that reacts to a ball.
 // Everything after the broadcast runs in the background: a slow job never delays the live feed.
@@ -14,7 +15,8 @@ export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute 
   const loopLag = createLoopLag();
   const budget = createBudget({ perMinute: commentaryPerMinute });
   const commentaryJobs = new Set(); // runs beside the chain: a slow LLM must not delay scoring jobs
-  const MAX_IN_FLIGHT = 4; // beyond this, balls get the template line straight away
+  const overSoFar = new Map(); // matchId -> [{ ball, saved }] for the over in progress
+  let overCallBusy = false; // one AI commentary call at a time; while it runs, later overs keep their template lines
   let chain = Promise.resolve();
   const background = (job) => {
     chain = chain.then(job).catch((err) => console.error('background job failed:', err.message));
@@ -31,14 +33,36 @@ export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute 
       timingLog(`ball seq=${ball.seq} save=${ball.timing?.saveMs}ms broadcast=${broadcastMs}ms loopMax=${round1(lag.maxMs)}ms loopP99=${round1(lag.p99Ms)}ms sinceCreated=${sentAt - new Date(ball.createdAt).getTime()}ms fans=${hub.clientCount(ball.matchId)}`);
     }
 
-    const job = buildCommentary(ball, { llm: commentaryJobs.size >= MAX_IN_FLIGHT ? null : llm, budget })
-      .then(async ({ text, source }) => {
-        await saveCommentary(ball.matchId, ball.seq, text);
-        hub.broadcast(ball.matchId, { type: 'commentary', seq: ball.seq, text, source });
-      })
+    // 2. every ball gets its template line at once
+    const text = templateLine(ball);
+    const saved = saveCommentary(ball.matchId, ball.seq, text)
+      .then(() => hub.broadcast(ball.matchId, { type: 'commentary', seq: ball.seq, text, source: 'template' }))
       .catch((err) => console.error('commentary failed:', err.message))
-      .finally(() => commentaryJobs.delete(job));
-    commentaryJobs.add(job);
+      .finally(() => commentaryJobs.delete(saved));
+    commentaryJobs.add(saved);
+
+    // 3. at the end of each over one LLM call replaces the over's template lines with AI lines
+    const over = [...(overSoFar.get(ball.matchId) ?? []), { ball, saved }];
+    if (overJustFinished(ball) || over.length >= MAX_GROUP) {
+      overSoFar.delete(ball.matchId);
+      // shortcut: counts fans on this instance only; with Redis, fans on other instances do not count. Share the count through Redis if only those instances have viewers.
+      if (hub.clientCount(ball.matchId) > 0 && !overCallBusy) {
+        overCallBusy = true;
+        const job = (async () => {
+          const lines = await buildOverCommentary(over.map((o) => o.ball), { llm, budget });
+          await Promise.all(over.map((o) => o.saved)); // an AI line must land after its template line, never under it
+          for (const { seq, text } of lines) {
+            await saveCommentary(ball.matchId, seq, text);
+            hub.broadcast(ball.matchId, { type: 'commentary', seq, text, source: 'ai' });
+          }
+        })()
+          .catch((err) => console.error('over commentary failed:', err.message))
+          .finally(() => { overCallBusy = false; commentaryJobs.delete(job); });
+        commentaryJobs.add(job);
+      }
+    } else {
+      overSoFar.set(ball.matchId, over);
+    }
 
     if (ball.wicket && push?.enabled) {
       const job = push.notifyWicket(ball)

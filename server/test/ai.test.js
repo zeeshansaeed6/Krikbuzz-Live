@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
 import { Ball } from '../src/models/Ball.js';
-import { templateLine, isGrounded, buildCommentary, createBudget } from '../src/services/commentary.js';
+import { templateLine, isGrounded, buildOverCommentary, createBudget } from '../src/services/commentary.js';
 import { ruleBasedParse, validatePlan, REFUSAL, OFF_TOPIC, KNOWLEDGE_DOWN } from '../src/services/ask.js';
 import { computeInnings } from '../src/services/score.js';
 
@@ -28,23 +28,25 @@ test('grounding check rejects any number that is not in the ball data', () => {
   assert.equal(isGrounded('line one\nline two', b), false);
 });
 
-const llmSaying = (text) => ({ enabled: true, generate: async () => text });
+const llmSaying = (lines) => ({ enabled: true, generate: async () => JSON.stringify(lines) });
 const budget = () => createBudget({ perMinute: 100 });
+const over = [ball({ seq: 1 }), ball({ seq: 2, batRuns: 0, runs: 0 }), ball({ seq: 3, batRuns: 1, runs: 1 })];
 
-test('a grounded LLM line is used; an invented stat falls back to the template', async () => {
-  const good = await buildCommentary(ball(), { llm: llmSaying('Menon threads it through cover for four.'), budget: budget() });
-  assert.deepEqual([good.source, good.text], ['ai', 'Menon threads it through cover for four.']);
-  const bad = await buildCommentary(ball(), { llm: llmSaying('Menon reaches 63 with that four.'), budget: budget() });
-  assert.equal(bad.source, 'template');
+test('over commentary: grounded lines are used, a line with an invented stat is dropped on its own', async () => {
+  const lines = await buildOverCommentary(over, { llm: llmSaying(['Menon threads it through cover for four.', 'Menon reaches 63 with a dead bat.', 'Pushed into the gap for a single.']), budget: budget() });
+  assert.deepEqual(lines, [{ seq: 1, text: 'Menon threads it through cover for four.' }, { seq: 3, text: 'Pushed into the gap for a single.' }]);
 });
 
-test('LLM failure, no key, or exhausted budget all give a template line without throwing', async () => {
-  const boom = { enabled: true, generate: async () => { throw new Error('429'); } };
-  assert.equal((await buildCommentary(ball(), { llm: boom, budget: budget() })).source, 'template');
-  assert.equal((await buildCommentary(ball(), { llm: { enabled: false }, budget: budget() })).source, 'template');
+test('over commentary: bad JSON, wrong line count, LLM failure, no key or empty budget give no AI lines and never throw', async () => {
+  const none = async (llm, b = budget()) => assert.deepEqual(await buildOverCommentary(over, { llm, budget: b }), []);
+  await none({ enabled: true, generate: async () => 'Great over!' });
+  await none(llmSaying(['one line only']));
+  await none(llmSaying({ lines: [] }));
+  await none({ enabled: true, generate: async () => { throw new Error('LLM HTTP 429'); } });
+  await none({ enabled: false });
   const empty = createBudget({ perMinute: 1, now: () => 0 });
   empty.take(true);
-  assert.equal((await buildCommentary(ball(), { llm: llmSaying('Four!'), budget: empty })).source, 'template');
+  await none(llmSaying(['a', 'b', 'c']), empty);
 });
 
 test('budget keeps tokens for big moments', () => {
@@ -267,15 +269,13 @@ test('daily budget: a 429 from the provider pauses calls, then they resume', asy
   assert.equal(llm.enabled, true);
 });
 
-test('commentary: only wickets, fours and sixes use the LLM', async () => {
-  const inner = budgetLlm();
+test('commentary: a whole over costs one LLM call from the commentary share', async () => {
+  const inner = { calls: [], enabled: true, generate: async (o) => { inner.calls.push(o); return JSON.stringify(JSON.parse(o.prompt).map(() => 'Played away.')); } };
   const llm = withBudget(inner, { perDay: 100 });
-  const budget = createBudget({ perMinute: 100 });
-  const ball = (o) => ({ seq: 1, label: '0.1', over: 1, ball: 1, legal: true, batter: 'A B', bowler: 'C D', runs: 0, batRuns: 0, extraRuns: 0, extraType: null, wicket: false, dismissal: null, totalRuns: 0, totalWickets: 0, totalLegalBalls: 1, ...o });
-  await buildCommentary(ball({}), { llm, budget });
-  await buildCommentary(ball({ batRuns: 1, runs: 1 }), { llm, budget });
-  assert.equal(inner.calls.length, 0);
-  await buildCommentary(ball({ batRuns: 4, runs: 4, totalRuns: 4 }), { llm, budget });
+  const six = [1, 2, 3, 4, 5, 6].map((seq) => ball({ seq, batRuns: 0, runs: 0 }));
+  assert.equal((await buildOverCommentary(six, { llm, budget: budget() })).length, 6);
   assert.equal(inner.calls.length, 1);
+  assert.equal(inner.calls[0].json, true);
   assert.equal(inner.calls[0].low, undefined); // `low` is consumed by the budget wrapper, not sent on
+  assert.equal(llm.usage().used, 1);
 });
