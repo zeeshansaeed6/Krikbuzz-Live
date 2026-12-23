@@ -7,7 +7,7 @@ function Table({ caption, head, children }) {
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr className="border-b border-rule text-[12px] text-ink-3">
-          {head.map((h, i) => <th key={h} scope="col" className={`py-1.5 font-medium ${i === 0 ? 'pl-4 text-left' : 'w-12 px-1.5 text-right last:pr-4'}`}>{h}</th>)}
+          {head.map((h, i) => <th key={h} scope="col" className={`py-1.5 font-medium ${i === 0 ? 'pl-4 text-left' : 'w-9 px-1 text-right last:pr-4 min-[360px]:w-10 min-[360px]:px-1.5'}`}>{h}</th>)}
         </tr>
       </thead>
       <tbody>{children}</tbody>
@@ -16,7 +16,7 @@ function Table({ caption, head, children }) {
 }
 
 const Cell = ({ children, strong, first }) => (
-  <td className={`py-1.5 ${first ? 'pl-4 text-left font-sans' : 'w-12 px-1.5 text-right last:pr-4'} ${strong ? 'font-semibold' : 'text-ink-2'}`}>{children}</td>
+  <td className={`py-1.5 ${first ? 'pl-4 text-left font-sans' : 'w-9 px-1 text-right last:pr-4 min-[360px]:w-10 min-[360px]:px-1.5'} ${strong ? 'font-semibold' : 'text-ink-2'}`}>{children}</td>
 );
 
 function Batting({ batters, captains }) {
@@ -25,7 +25,8 @@ function Batting({ batters, captains }) {
       {batters.map((b) => (
         <tr key={b.name} className="border-b border-rule last:border-0">
           <Cell first strong={!b.out}>
-            {b.name}{captains.includes(b.name) && ' (c)'}{!b.out && ' *'}
+            {/* The name, (c) and * stay on one line. Below 360px the name may break after the initial; (c) and * stay with the surname. */}
+            <span className="min-[360px]:whitespace-nowrap">{b.name}{captains.includes(b.name) && '\u00a0(c)'}{!b.out && '\u00a0*'}</span>
             {b.out && <span className="ml-1.5 text-[12px] font-normal text-ink-3">{b.dismissal}</span>}
           </Cell>
           <Cell strong>{b.runs}</Cell><Cell>{b.balls}</Cell><Cell>{b.fours}</Cell><Cell>{b.sixes}</Cell><Cell>{sr(b)}</Cell>

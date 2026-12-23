@@ -65,8 +65,7 @@ export function useCarouselDepth(ref, dep) {
         const r = c.getBoundingClientRect();
         const d = Math.min(1, Math.abs(r.left + r.width / 2 - mid) / (box.width / 2));
         c.style.transform = `scale(${1 - d * 0.1})`;
-        c.style.filter = `blur(${(d * 2.2).toFixed(2)}px)`;
-        c.style.opacity = String(1 - d * 0.35);
+        c.style.opacity = String(1 - d * 0.2); // no blur: a partly visible card stays sharp and readable
       });
     };
     apply();
