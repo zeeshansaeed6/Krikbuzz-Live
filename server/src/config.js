@@ -17,9 +17,12 @@ export const config = {
   elevenKey: process.env.ELEVENLABS_API_KEY || '',
   elevenVoiceId: process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb',
   elevenModel: process.env.ELEVENLABS_MODEL || 'eleven_flash_v2_5',
-  commentaryPerMinute: Number(process.env.COMMENTARY_LLM_PER_MIN) || 8,
-  llmDailyBudget: Number(process.env.LLM_DAILY_BUDGET) || 400,
-  llmCommentaryShare: Math.min(1, Number(process.env.LLM_COMMENTARY_SHARE) || 0.75),
+  // Ask, moderation and summaries use GEMINI_MODEL; commentary has its own model and its own limits.
+  llmDailyBudget: Number(process.env.LLM_DAILY_BUDGET) || 500,
+  llmPerMinute: Number(process.env.LLM_PER_MIN) || 12,
+  commentaryModel: process.env.GEMINI_COMMENTARY_MODEL || 'gemini-3.1-flash-lite',
+  commentaryDailyBudget: Number(process.env.COMMENTARY_LLM_DAILY_BUDGET) || 500,
+  commentaryPerMinute: Number(process.env.COMMENTARY_LLM_PER_MIN) || 12,
   // One log line per ball with the save, broadcast and event-loop timings. On by default in production.
   ballTimingLog: process.env.BALL_TIMING_LOG ? process.env.BALL_TIMING_LOG === 'true' : process.env.NODE_ENV === 'production',
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY || '',

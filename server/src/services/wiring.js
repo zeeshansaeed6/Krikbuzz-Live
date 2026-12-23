@@ -4,16 +4,16 @@ import { leaderboard, scorePending } from './predictions.js';
 import { Ball } from '../models/Ball.js';
 import { battingTeam } from './matchData.js';
 import { buildSummary, saveSummary } from './summary.js';
-import { buildOverCommentary, createBudget, saveCommentary, templateLine } from './commentary.js';
+import { buildOverCommentary, saveCommentary, templateLine } from './commentary.js';
 
 const overJustFinished = (b) => (b.legal && b.totalLegalBalls % 6 === 0) || b.inningsEnd;
 const MAX_GROUP = 10; // an over full of wides still gets its AI lines in one call of sensible size
 
 // Connects the simulator's events to everything that reacts to a ball.
 // Everything after the broadcast runs in the background: a slow job never delays the live feed.
-export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute = 8, timingLog = null }) {
+// `commentaryLlm` writes the per-over commentary; `llm` (Ask's model) writes innings summaries.
+export function wireBallEvents({ simulator, hub, llm, commentaryLlm = llm, push, timingLog = null }) {
   const loopLag = createLoopLag();
-  const budget = createBudget({ perMinute: commentaryPerMinute });
   const commentaryJobs = new Set(); // runs beside the chain: a slow LLM must not delay scoring jobs
   const overSoFar = new Map(); // matchId -> [{ ball, saved }] for the over in progress
   let overCallBusy = false; // one AI commentary call at a time; while it runs, later overs keep their template lines
@@ -49,7 +49,7 @@ export function wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute 
       if (hub.clientCount(ball.matchId) > 0 && !overCallBusy) {
         overCallBusy = true;
         const job = (async () => {
-          const lines = await buildOverCommentary(over.map((o) => o.ball), { llm, budget });
+          const lines = await buildOverCommentary(over.map((o) => o.ball), { llm: commentaryLlm });
           await Promise.all(over.map((o) => o.saved)); // an AI line must land after its template line, never under it
           for (const { seq, text } of lines) {
             await saveCommentary(ball.matchId, seq, text);

@@ -15,7 +15,9 @@ const llm = {
 };
 
 let t;
-before(async () => { t = await startTestServer({ llm, commentaryPerMinute: 100 }); });
+const askCalls = [];
+const askLlm = { enabled: true, generate: async (o) => { askCalls.push(o); return 'ok'; } }; // Ask's model: commentary must not use it
+before(async () => { t = await startTestServer({ llm: askLlm, commentaryLlm: llm }); });
 after(() => t.stop());
 
 const overEnded = (b) => (b.legal && b.totalLegalBalls % 6 === 0) || b.inningsEnd;
@@ -37,6 +39,7 @@ test('while a fan watches: template line at once, then one LLM call per over rep
   await c.waitFor((m) => m.some((x) => x.type === 'synced'));
   const balls = await bowlOver();
   assert.equal(calls.length, 1);
+  assert.equal(askCalls.length, 0);
   assert.equal(JSON.parse(calls[0].prompt).length, balls.length);
 
   await c.waitFor((m) => m.filter((x) => x.type === 'commentary' && x.source === 'ai').length === balls.length);

@@ -19,10 +19,11 @@ await seedAdmin(config);
 const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerInnings: config.oversPerInnings });
 await simulator.init();
 
-const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget, commentaryShare: config.llmCommentaryShare });
+const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget, perMinute: config.llmPerMinute });
+const commentaryLlm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.commentaryModel }), { perDay: config.commentaryDailyBudget, perMinute: config.commentaryPerMinute });
 const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
-wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute, timingLog: config.ballTimingLog ? console.log : null });
+wireBallEvents({ simulator, hub, llm, commentaryLlm, push, timingLog: config.ballTimingLog ? console.log : null });
 await scorePending('demo'); // catch up on any over that finished while the server was down
 if (config.runSimulator) runMatchClock({ simulator, hub }); // one instance bowls, even while a deploy overlaps old and new
 
