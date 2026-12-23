@@ -155,7 +155,7 @@ BASE_URL=https://krikbuzz-live-shkb.onrender.com npm --prefix server run load --
 
 | Suite | Last result (2026-12-23) |
 |---|---|
-| Server tests: 148 tests in 22 files | 147 pass, 1 skipped (the Redis test needs `REDIS_URL`) |
+| Server tests (`npm test`): 148 tests in 21 files under `server/test` | 147 pass, 0 fail, 1 skipped (the Redis test needs `REDIS_URL`) |
 | Contract tests on the live site | 11 pass, 5 skipped (the ones that write data run only with `CONTRACT_WRITES=true`, against a throwaway database) |
 | Load test from GitHub Actions, 3 x 60 s | 0 missed, 0 duplicates, 0 over 1 s; median about 280 ms, slowest 478 ms |
 
