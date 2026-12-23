@@ -51,6 +51,13 @@ In rough order:
 5. **LLM cost and limits.** Chat moderation and Ask each call the LLM per request. At this scale add per-user and global budgets, cache identical questions, and rely more on the word check.
 6. **Payload size.** A ball message is about 600 bytes. Trim field names or send only what changed, and enable WebSocket compression, to cut bandwidth.
 
+## Load test on the live site
+
+`server/scripts/load-test.js` connects 50 clients to the live site for 60 s, checks that every ball reaches every client once and in order, and times each delivery from when the ball was stored.
+
+- **From GitHub Actions** (3 runs, on a runner in Texas): 0 missed, 0 duplicates, 0 deliveries over 1 s. Slowest delivery 478 ms; median about 280 ms, most of it the database save.
+- **From a home connection in India** (1 run): none missed, but 76 of 1,100 deliveries took over 1 s, the slowest 4.4 s. The server timings show those balls were saved and sent on time, so the delay was probably on the home network or its path to the site. That is not proven, and the cloud test ran from Texas, not India.
+
 ## Other decisions
 
 - **One simulator.** Exactly one process bowls. Instances that run the simulator compete for a lease document in MongoDB; the holder renews it every 2 s and the others wait. A holder that stops renewing for 10 s loses it. The unique `(matchId, seq)` index is the last guard: a second ball with the same `seq` is refused.
