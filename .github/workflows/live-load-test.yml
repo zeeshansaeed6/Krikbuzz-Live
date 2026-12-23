@@ -1,0 +1,36 @@
+name: Live load test
+
+# Measures the live site from GitHub's network instead of a home connection.
+# Runs only on pushes to this branch; it reads the live feed and changes nothing.
+on:
+  push:
+    branches: [test/live-load-ci]
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    env:
+      BASE_URL: https://krikbuzz-live-shkb.onrender.com
+      MONGOMS_DISABLE_POSTINSTALL: '1' # the test needs only the ws client, not a local MongoDB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --omit=dev
+      - name: Where this runner is
+        run: curl -s https://ipinfo.io/json | grep -E '"(city|region|country|org)"' || true
+      # Three runs one after another, 50 clients for 60 s each. A run that misses the 1 s target
+      # exits non-zero; keep going so all three report.
+      - name: Run 1
+        run: node scripts/load-test.js 50 60 || echo "run 1 did not pass"
+      - name: Run 2
+        run: node scripts/load-test.js 50 60 || echo "run 2 did not pass"
+      - name: Run 3
+        run: node scripts/load-test.js 50 60 || echo "run 3 did not pass"
