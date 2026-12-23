@@ -25,9 +25,10 @@ For client development run `npm --prefix server run dev` and `npm --prefix clien
 | `MONGODB_URI` | MongoDB connection string (required in production) |
 | `JWT_SECRET` | Signs login tokens (required in production) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one admin account, created or updated on start |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | LLM for commentary, Ask and moderation |
-| `COMMENTARY_LLM_PER_MIN` | Burst limit for commentary calls to the LLM. Every ball goes out with a template line at once. At the end of each over, if at least one fan is connected, one LLM call writes AI lines for the whole over and replaces the template lines. A line with any number that is not in its ball's data is dropped, and that ball keeps its template line |
-| `LLM_DAILY_BUDGET` | Most LLM calls per day, counted from midnight Pacific time (default 400). Commentary may use `LLM_COMMENTARY_SHARE` of it (default 0.75, about 300 overs or 75 minutes of watched play at the default 400); Ask, chat moderation and summaries get the rest. Once it is used up, or after a 429 from the provider, the app uses its built-in answers until the day resets |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key, and the model for Ask, chat moderation and innings summaries (default `gemini-3.5-flash-lite`) |
+| `GEMINI_COMMENTARY_MODEL` | Model for commentary (default `gemini-3.1-flash-lite`). Every ball goes out with a template line at once. At the end of each over, if at least one fan is connected, one LLM call writes AI lines for the whole over and replaces the template lines. A line with any number that is not in its ball's data is dropped, and that ball keeps its template line |
+| `LLM_DAILY_BUDGET`, `LLM_PER_MIN` | Most calls per day (counted from midnight Pacific time) and per minute for the Ask model (defaults 500 and 12) |
+| `COMMENTARY_LLM_DAILY_BUDGET`, `COMMENTARY_LLM_PER_MIN` | The same for the commentary model (defaults 500 and 12). 500 calls is 500 overs, about 2 hours of watched play a day. Each model has its own limits, so when one is used up, or pauses for 30 minutes after a 429 from Google, the other keeps working. Without the LLM, commentary keeps its template lines and Ask uses its keyword parser |
 | `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | Speed and length of the demo match |
 
 ## Tests

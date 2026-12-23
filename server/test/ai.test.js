@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
 import { Ball } from '../src/models/Ball.js';
-import { templateLine, isGrounded, buildOverCommentary, createBudget } from '../src/services/commentary.js';
+import { templateLine, isGrounded, buildOverCommentary } from '../src/services/commentary.js';
 import { ruleBasedParse, validatePlan, REFUSAL, OFF_TOPIC, KNOWLEDGE_DOWN } from '../src/services/ask.js';
 import { computeInnings } from '../src/services/score.js';
 
@@ -29,32 +29,20 @@ test('grounding check rejects any number that is not in the ball data', () => {
 });
 
 const llmSaying = (lines) => ({ enabled: true, generate: async () => JSON.stringify(lines) });
-const budget = () => createBudget({ perMinute: 100 });
 const over = [ball({ seq: 1 }), ball({ seq: 2, batRuns: 0, runs: 0 }), ball({ seq: 3, batRuns: 1, runs: 1 })];
 
 test('over commentary: grounded lines are used, a line with an invented stat is dropped on its own', async () => {
-  const lines = await buildOverCommentary(over, { llm: llmSaying(['Menon threads it through cover for four.', 'Menon reaches 63 with a dead bat.', 'Pushed into the gap for a single.']), budget: budget() });
+  const lines = await buildOverCommentary(over, { llm: llmSaying(['Menon threads it through cover for four.', 'Menon reaches 63 with a dead bat.', 'Pushed into the gap for a single.']) });
   assert.deepEqual(lines, [{ seq: 1, text: 'Menon threads it through cover for four.' }, { seq: 3, text: 'Pushed into the gap for a single.' }]);
 });
 
-test('over commentary: bad JSON, wrong line count, LLM failure, no key or empty budget give no AI lines and never throw', async () => {
-  const none = async (llm, b = budget()) => assert.deepEqual(await buildOverCommentary(over, { llm, budget: b }), []);
+test('over commentary: bad JSON, wrong line count, LLM failure or no key give no AI lines and never throw', async () => {
+  const none = async (llm) => assert.deepEqual(await buildOverCommentary(over, { llm }), []);
   await none({ enabled: true, generate: async () => 'Great over!' });
   await none(llmSaying(['one line only']));
   await none(llmSaying({ lines: [] }));
   await none({ enabled: true, generate: async () => { throw new Error('LLM HTTP 429'); } });
   await none({ enabled: false });
-  const empty = createBudget({ perMinute: 1, now: () => 0 });
-  empty.take(true);
-  await none(llmSaying(['a', 'b', 'c']), empty);
-});
-
-test('budget keeps tokens for big moments', () => {
-  const b = createBudget({ perMinute: 10, now: () => 0 });
-  let plain = 0;
-  while (b.take(false)) plain++;
-  assert.equal(plain, 7); // ordinary balls stop once fewer than 4 of 10 tokens are left
-  assert.equal(b.take(true), true); // a wicket or boundary can still use one
 });
 
 // ---------- ask: parsing ----------
@@ -237,18 +225,32 @@ const budgetLlm = (fail) => {
   return { calls, enabled: true, generate: async (o) => { calls.push(o); if (fail) throw new Error(fail); return 'ok'; } };
 };
 
-test('daily budget: stops at the limit, and commentary stops earlier than the rest', async () => {
+test('budget: stops at the daily limit, and the refused calls never reach the provider', async () => {
   const inner = budgetLlm();
-  const llm = withBudget(inner, { perDay: 4, commentaryShare: 0.5 });
-  await llm.generate({ low: true, prompt: 'a' });
-  await llm.generate({ low: true, prompt: 'b' });
-  assert.equal(llm.canSpend(true), false); // commentary used its half
-  await assert.rejects(llm.generate({ low: true, prompt: 'c' }), /budget/);
-  await llm.generate({ prompt: 'ask 1' });
-  await llm.generate({ prompt: 'ask 2' });
+  const llm = withBudget(inner, { perDay: 2, perMinute: 100 });
+  await llm.generate({ prompt: 'a' });
+  await llm.generate({ prompt: 'b' });
   assert.equal(llm.enabled, false);
-  await assert.rejects(llm.generate({ prompt: 'ask 3' }), /budget/);
-  assert.equal(inner.calls.length, 4); // the refused calls never reached the provider
+  await assert.rejects(llm.generate({ prompt: 'c' }), /budget/);
+  assert.equal(inner.calls.length, 2);
+});
+
+test('budget: at most perMinute calls in any minute', async () => {
+  let t = 1_000_000;
+  const llm = withBudget(budgetLlm(), { perDay: 100, perMinute: 12, now: () => t });
+  for (let i = 0; i < 12; i++) { await llm.generate({ prompt: String(i) }); t += 1000; }
+  assert.equal(llm.enabled, false); // 12 calls in the last 12 seconds
+  t += 48_000; // the first call is now a minute old
+  assert.equal(llm.enabled, true);
+});
+
+test('commentary and Ask have separate budgets: a 429 on one does not pause the other', async () => {
+  const commentary = withBudget(budgetLlm('LLM HTTP 429'), { perDay: 500 });
+  const ask = withBudget(budgetLlm(), { perDay: 500 });
+  await assert.rejects(commentary.generate({ prompt: 'over' }), /429/);
+  assert.equal(commentary.enabled, false);
+  assert.equal(ask.enabled, true);
+  assert.equal(await ask.generate({ prompt: 'who leads?' }), 'ok');
 });
 
 test('daily budget: the count restarts on the next Pacific day', async () => {
@@ -269,13 +271,12 @@ test('daily budget: a 429 from the provider pauses calls, then they resume', asy
   assert.equal(llm.enabled, true);
 });
 
-test('commentary: a whole over costs one LLM call from the commentary share', async () => {
+test('commentary: a whole over costs one LLM call', async () => {
   const inner = { calls: [], enabled: true, generate: async (o) => { inner.calls.push(o); return JSON.stringify(JSON.parse(o.prompt).map(() => 'Played away.')); } };
   const llm = withBudget(inner, { perDay: 100 });
   const six = [1, 2, 3, 4, 5, 6].map((seq) => ball({ seq, batRuns: 0, runs: 0 }));
-  assert.equal((await buildOverCommentary(six, { llm, budget: budget() })).length, 6);
+  assert.equal((await buildOverCommentary(six, { llm })).length, 6);
   assert.equal(inner.calls.length, 1);
   assert.equal(inner.calls[0].json, true);
-  assert.equal(inner.calls[0].low, undefined); // `low` is consumed by the budget wrapper, not sent on
   assert.equal(llm.usage().used, 1);
 });

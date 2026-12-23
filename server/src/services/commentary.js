@@ -66,32 +66,14 @@ const factsFor = (b) => ({
   team_score_after: `${b.totalRuns}/${b.totalWickets}`,
 });
 
-// ---- LLM burst limit: a second guard beside the daily budget in llm/budget.js ----
-
-export function createBudget({ perMinute, now = Date.now }) {
-  let tokens = perMinute;
-  let at = now();
-  return {
-    // Big moments may use any token; ordinary calls leave 40% of the bucket for them.
-    take(big) {
-      const t = now();
-      tokens = Math.min(perMinute, tokens + ((t - at) / 60000) * perMinute);
-      at = t;
-      if (tokens < 1 || (!big && tokens < perMinute * 0.4)) return false;
-      tokens -= 1;
-      return true;
-    },
-  };
-}
-
 // One LLM call writes the lines for a group of balls (usually one over), so every ball can get an
 // AI line within the free quota. Returns [{ seq, text }] for the lines that pass the checks; a ball
 // left out keeps its template line. Never throws.
-export async function buildOverCommentary(balls, { llm, budget, timeoutMs = 8000 }) {
-  if (!balls.length || !llm?.enabled || !(llm.canSpend?.(true) ?? true) || !budget.take(true)) return [];
+export async function buildOverCommentary(balls, { llm, timeoutMs = 8000 }) {
+  if (!balls.length || !llm?.enabled) return [];
   try {
     const raw = await llm.generate({
-      low: true, json: true, system: SYSTEM, prompt: JSON.stringify(balls.map(factsFor)),
+      json: true, system: SYSTEM, prompt: JSON.stringify(balls.map(factsFor)),
       timeoutMs, temperature: 0.8, maxTokens: 60 * balls.length + 50,
     });
     const lines = JSON.parse(raw);

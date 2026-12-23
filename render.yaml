@@ -28,4 +28,12 @@ services:
       - key: ADMIN_TOTP_SECRET
         sync: false
       - key: LLM_DAILY_BUDGET
-        value: "400"
+        value: "500"
+      - key: LLM_PER_MIN
+        value: "12"
+      - key: GEMINI_COMMENTARY_MODEL
+        value: gemini-3.1-flash-lite
+      - key: COMMENTARY_LLM_DAILY_BUDGET
+        value: "500"
+      - key: COMMENTARY_LLM_PER_MIN
+        value: "12"
