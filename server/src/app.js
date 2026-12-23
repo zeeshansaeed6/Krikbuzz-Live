@@ -15,7 +15,7 @@ const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 
 export function createApp({ simulator, hub, llm, chatLimit, askLimit, authLimit, push = createPush(), voice = createVoice(), voiceLimit }) {
   const app = express();
-  app.set('trust proxy', 1); // one proxy (Render) in front, so req.ip is the visitor and rate limits are per visitor
+  app.set('trust proxy', 1); // Render's router. Rate limits use clientIp(), not req.ip, because Cloudflare sits in front of it
   app.use(securityHeaders(clientDist));
   app.use('/api', originGuard);
   app.use(express.json({ limit: '10kb' }));

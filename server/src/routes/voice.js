@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
+import { clientIp } from '../middleware/clientIp.js';
 import { createRateLimiter } from '../services/rateLimit.js';
 
 // Turns a short answer into speech. Each fan (or IP) gets a small budget because every call is billed.
@@ -13,7 +14,7 @@ export function voiceRouter({ voice, rateLimit = { max: 10, windowMs: 60000 } })
     if (!voice.enabled) { res.status(503).json({ error: 'Voice is not set up' }); return false; }
     const header = req.headers.authorization || '';
     const user = header.startsWith('Bearer ') ? verifyToken(header.slice(7)) : null;
-    const waitMs = limiter.take(user?.id ?? req.ip);
+    const waitMs = limiter.take(user?.id ?? clientIp(req));
     if (waitMs > 0) {
       res.set('Retry-After', String(Math.ceil(waitMs / 1000)));
       res.status(429).json({ error: 'Too many requests. Try again in a few seconds.' });

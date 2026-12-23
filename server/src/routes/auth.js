@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { setSession, clearSession } from '../middleware/security.js';
+import { clientIp } from '../middleware/clientIp.js';
 import { createRateLimiter } from '../services/rateLimit.js';
 import { verifyTotp } from '../services/totp.js';
 import { config } from '../config.js';
@@ -29,7 +30,7 @@ export function authRouter({ rateLimit = { max: 10, windowMs: 15 * 60_000 }, adm
 
   // Signup always creates a fan. Admin is only ever seeded from env.
   router.post('/signup', async (req, res) => {
-    if (throttle(res, `signup:${req.ip}`)) return;
+    if (throttle(res, `signup:${clientIp(req)}`)) return;
     const { email, password, name } = req.body || {};
     if (!isEmail(email)) return res.status(400).json({ error: 'Enter a valid email' });
     if (typeof password !== 'string' || password.length < 8 || password.length > 128) return res.status(400).json({ error: 'Password must be 8 to 128 characters' });
@@ -48,7 +49,7 @@ export function authRouter({ rateLimit = { max: 10, windowMs: 15 * 60_000 }, adm
 
   router.post('/login', async (req, res) => {
     const { email, password, code } = req.body || {};
-    if (throttle(res, `login:${req.ip}`, `login:${String(email).toLowerCase().slice(0, 100)}`)) return;
+    if (throttle(res, `login:${clientIp(req)}`, `login:${String(email).toLowerCase().slice(0, 100)}`)) return;
     const user = isEmail(email) && typeof password === 'string' ? await User.findOne({ email: email.toLowerCase() }) : null;
     // Same message for unknown email and wrong password so emails can't be probed.
     const ok = await bcrypt.compare(typeof password === 'string' ? password : '', user ? user.passwordHash : DUMMY_HASH);

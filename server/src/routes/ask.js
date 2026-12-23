@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
+import { clientIp } from '../middleware/clientIp.js';
 import { askTheMatch } from '../services/ask.js';
 import { createRateLimiter } from '../services/rateLimit.js';
 
@@ -12,7 +13,7 @@ export function askRouter({ llm, oversPerInnings, rateLimit = { max: 10, windowM
   router.post('/ask', async (req, res) => {
     const header = req.headers.authorization || '';
     const user = header.startsWith('Bearer ') ? verifyToken(header.slice(7)) : null;
-    const waitMs = limiter.take(user?.id ?? req.ip);
+    const waitMs = limiter.take(user?.id ?? clientIp(req));
     if (waitMs > 0) {
       res.set('Retry-After', String(Math.ceil(waitMs / 1000)));
       return res.status(429).json({ error: 'Too many questions. Try again in a few seconds.' });

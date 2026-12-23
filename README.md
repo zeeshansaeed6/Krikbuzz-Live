@@ -56,6 +56,7 @@ Auth is `Authorization: Bearer <token>`.
 | `GET /api/matches/:id/predictions/mine` | The open over and your recent predictions |
 | `GET /api/matches/:id/leaderboard` | Points per fan |
 | `GET/POST /api/matches/:id/chat` | 429 over 5 messages per 10 s, 422 for abuse |
+| `POST /api/matches/:id/ask` | No login needed. 429 over 10 questions per minute for each client (the account when signed in, else the visitor's address), questions over 200 characters get 400 |
 | `POST /api/matches/:id/ask` `{question}` | `{answer}` |
 | `POST /api/matches/:id/simulate` | Admin only: bowls one extra ball |
 
@@ -92,7 +93,7 @@ Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Ever
 
 One Docker image runs everything. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works). `render.yaml` is included for Render.
 
-On Render: New, Blueprint, pick this repo. `render.yaml` uses the free plan and asks for each secret on first deploy. Required: `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`. `JWT_SECRET` is generated. Optional: `ELEVENLABS_API_KEY` (spoken answers, and speech input if the key has Speech to Text), `VAPID_*` (wicket push, make keys with `npx web-push generate-vapid-keys`), `ADMIN_TOTP_SECRET`. The free plan sleeps after 15 minutes without traffic, so point an uptime monitor at `/api/health` every 5 minutes. Balls continue from the last stored `seq` after any restart.
+On Render: New, Blueprint, pick this repo. `render.yaml` uses the free plan and asks for each secret on first deploy. Required: `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`. `JWT_SECRET` is generated. Optional: `ELEVENLABS_API_KEY` (spoken answers, and speech input if the key has Speech to Text), `VAPID_*` (wicket push, make keys with `npx web-push generate-vapid-keys`), `ADMIN_TOTP_SECRET`. The free plan sleeps after 15 minutes without traffic, so point an uptime monitor at `/api/health` every 5 minutes. Balls continue from the last stored `seq` after any restart. Rate limits count by the visitor's address from `CF-Connecting-IP`, which Cloudflare (in front of Render) sets and overwrites. On a host without Cloudflare set `TRUST_CLOUDFLARE_IP=false`.
 
 ## Mobile app
 
