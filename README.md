@@ -51,7 +51,7 @@ Status is what was checked, not what the code is meant to do. "Untested" means n
 | Bonus | Wicket push notifications | Done | Web Push with VAPID keys. The owner received a real notification from the live site. |
 | Bonus | Offline scorecard (PWA) | Done | Installable PWA. Checked on live: after one visit, reloading with the network cut shows the last score with "You are offline". |
 | Bonus | Voice "Ask the match" | Partial | Answers can be read aloud (ElevenLabs), and the server's speech-to-text endpoint was checked on live with recorded audio. The web mic (browser speech recognition) and the mobile mic in Expo Go were not tested with a real voice by me. |
-| Extra | Mobile app | Untested | `mobile/` is an Expo app (Live, Predict, Chat, Ask). Recent changes there were only syntax-checked; not run in Expo Go since. |
+| Extra | Mobile app | Done | `mobile/` is an Expo app (Live, Predict, Chat, Ask). Tested by the owner. |
 
 ## Run it locally
 
@@ -171,9 +171,25 @@ No test calls the real Gemini or Resend APIs or sends email.
 
 ## AI usage log
 
-| Tool | What it was used for | What I checked or decided myself |
-|---|---|---|
-| Claude Code (Anthropic) | Wrote most of the code, tests and docs from my prompts: server, client, mobile app, simulator, WebSocket hub, deploy fixes, load-test tooling. Ran the tests, live checks and load tests and reported results. | I set the rules (JavaScript only, stack, one branch and PR per change, commits under my name). I chose Render and later the Starter plan, chose Resend for email, approved the per-over commentary design and the separate Gemini models, required Ask to answer only from match data, approved deleting test data from the live database, and set all secrets in Render myself. I tested wicket push and forgot password on the live site myself. |
-| Claude (chat) | Planning, writing prompts for Claude Code, and reviewing results. | I decided what to build next and what to ask for in each prompt. |
-| Gemini (inside the product) | `gemini-3.1-flash-lite` writes over commentary. `gemini-3.5-flash-lite` turns Ask questions into a fixed query, gives a second opinion on chat moderation, and writes innings summaries. | Its output is never trusted: commentary and summaries are rejected if they contain a number that is not in the data; Ask answers are computed by code; every feature has a non-AI fallback. |
-| ElevenLabs (inside the product) | Reads answers aloud and turns recorded speech into text. | Optional; the app works without it. |
+I did not write the code by hand. AI wrote it from my prompts; I decided what to build and checked the results.
+
+**My part**
+
+- I created the GitHub repository and handled my GitHub account.
+- I required separate branches, pull requests, and commits under my name only.
+- I decided the features and additional ideas, and gave Claude Code the prompts to build them.
+- Using ElevenLabs for voice was my idea, and I set up its API key.
+- I set up the API keys and secrets.
+- I reviewed the code and tested features on the live site.
+- I tested the mobile app myself, and it works.
+
+**AI's part**
+
+| Tool | What it did |
+|---|---|
+| Claude Code (Anthropic) | Wrote the code from my prompts, designed the UI, structured the backend and did the deep testing (unit, integration, contract and load tests, live checks). It also ran the Git work: branches, commits and pull requests under my name. |
+| Claude (chat) | Explained the problem statement, drafted the project rules and prompts, reviewed reports and code, tested the live site, and helped with DNS records. |
+| Gemini (inside the product) | `gemini-3.1-flash-lite` writes over commentary. `gemini-3.5-flash-lite` turns Ask questions into a fixed query, gives a second opinion on chat moderation, and writes innings summaries. Its output is never trusted: commentary and summaries are rejected if they contain a number that is not in the data, Ask answers are computed by code, and every feature has a non-AI fallback. |
+| ElevenLabs (inside the product) | Reads answers aloud and turns recorded speech into text. Optional; the app works without it. |
+
+AI also helped me understand the project.
