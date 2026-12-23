@@ -1,4 +1,6 @@
 import { test, before, after } from 'node:test';
+import http from 'node:http';
+import WebSocket from 'ws';
 import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
 import { createHub } from '../src/services/hub.js';
@@ -71,4 +73,55 @@ test('deploy overlap: the new instance takes the clock, the old one stops bowlin
   oldClock.stop();
   old.hub.close();
   fresh.hub.close();
+});
+
+test('shutdown: the clock holder hands over at once, fans get 1012 and continue on the other instance with nothing missed', async () => {
+  const make = async (seed) => {
+    const hub = createHub({ bus: createMemoryBus() });
+    const simulator = createSimulator({ intervalMs: 200, rng: mulberry32(seed) });
+    simulator.events.on('ball', (b) => hub.broadcast('demo', { type: 'ball', ...b }));
+    const server = http.createServer();
+    hub.attach(server);
+    await new Promise((r) => server.listen(0, r));
+    await simulator.init();
+    return { hub, simulator, server, url: `ws://127.0.0.1:${server.address().port}/ws?matchId=demo` };
+  };
+  // staleMs is a minute: a handover that waited for the holder to go quiet would time this test out
+  const timing = { renewMs: 100, followMs: 50, graceMs: 250, staleMs: 60_000 };
+  const other = await make(21);
+  const otherClock = runMatchClock({ simulator: other.simulator, hub: other.hub, id: 'other', ...timing });
+  await otherClock.ready;
+  const holder = await make(22);
+  const holderClock = runMatchClock({ simulator: holder.simulator, hub: holder.hub, id: 'holder', ...timing });
+  await holderClock.ready;
+  await until(() => holderClock.isLeading() && !otherClock.isLeading());
+
+  // A fan on the instance that holds the clock. It reconnects to the other instance, like a fan behind Render's router.
+  const seqs = [];
+  const closes = [];
+  let ws = new WebSocket(`${holder.url}&since=0`);
+  const listen = (sock) => sock.on('message', (d) => { const m = JSON.parse(d); if (m.type === 'ball' && !seqs.includes(m.seq)) seqs.push(m.seq); });
+  listen(ws);
+  ws.on('close', (code) => {
+    closes.push(code);
+    ws = new WebSocket(`${other.url}&since=${seqs.at(-1)}`);
+    listen(ws);
+  });
+  await until(() => seqs.length >= 5);
+
+  const stoppedAt = Date.now();
+  await holderClock.release();
+  holder.hub.drain();
+  await until(() => closes.length === 1);
+  assert.equal(closes[0], 1012);
+  await assert.rejects(new Promise((resolve, reject) => { const late = new WebSocket(holder.url); late.on('open', resolve); late.on('error', reject); }));
+
+  const lastBefore = seqs.at(-1);
+  await until(() => otherClock.isLeading() && seqs.at(-1) >= lastBefore + 3, 3000);
+  assert.ok(Date.now() - stoppedAt < 3000, 'the other instance took over without waiting for the clock to go stale');
+  assert.deepEqual(seqs, range(seqs[0], seqs.at(-1))); // every ball once, in order
+
+  ws.close();
+  otherClock.stop();
+  for (const i of [other, holder]) { i.hub.close(); i.server.close(); }
 });

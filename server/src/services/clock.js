@@ -18,14 +18,16 @@ export function runMatchClock({ simulator, hub, matchId = MATCH_ID, renewMs = 20
   let stopped = false;
   let busy = false;
 
-  const lead = () => {
+  // `wait`: time for the previous holder to notice and stop. None when it is gone (released or quiet).
+  const lead = (wait = graceMs) => {
     leading = true;
     followingSince = null;
     setTimeout(() => {
       if (stopped || !leading) return;
       simulator.reset(); // another instance may have bowled since this one loaded the match
+      simulator.bowl().catch(log); // first ball now, not one interval later
       simulator.start();
-    }, graceMs);
+    }, wait);
   };
 
   const follow = () => {
@@ -41,7 +43,7 @@ export function runMatchClock({ simulator, hub, matchId = MATCH_ID, renewMs = 20
       if (!matchedCount) { console.log('match clock: another instance took over, following'); follow(); }
     } else {
       const { matchedCount } = await Lease.updateOne({ _id: matchId, renewedAt: { $lt: new Date(now - staleMs) } }, { $set: { holder: id, renewedAt: now } });
-      if (matchedCount) { console.log('match clock: holder went quiet, taking over'); lead(); }
+      if (matchedCount) { console.log('match clock: holder released the clock or went quiet, taking over'); lead(0); }
     }
   }
 
@@ -58,8 +60,8 @@ export function runMatchClock({ simulator, hub, matchId = MATCH_ID, renewMs = 20
     } finally { busy = false; }
   }
 
-  const ready = Lease.updateOne({ _id: matchId }, { $set: { holder: id, renewedAt: new Date() } }, { upsert: true }).then(lead);
   const log = (err) => console.error('match clock:', err.message);
+  const ready = Lease.updateOne({ _id: matchId }, { $set: { holder: id, renewedAt: new Date() } }, { upsert: true }).then(() => lead());
   const timers = [
     setInterval(() => tick().catch(log), renewMs),
     setInterval(() => followTick().catch(log), followMs),
@@ -70,5 +72,12 @@ export function runMatchClock({ simulator, hub, matchId = MATCH_ID, renewMs = 20
     ready,
     isLeading: () => leading,
     stop() { stopped = true; timers.forEach(clearInterval); simulator.stop(); },
+    // Shutting down: stop bowling and mark the clock free, so another instance takes it at its next
+    // check instead of waiting `staleMs` for this one to go quiet.
+    async release() {
+      this.stop();
+      if (leading) await Lease.updateOne({ _id: matchId, holder: id }, { $set: { renewedAt: new Date(0) } });
+      leading = false;
+    },
   };
 }

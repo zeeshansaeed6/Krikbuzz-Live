@@ -11,6 +11,7 @@ export function createHub({ streamBalls = dbBallStream, bus = createMemoryBus() 
   const rooms = new Map(); // matchId -> Set of clients
   const wss = new WebSocketServer({ noServer: true });
 
+  let draining = false;
   const roomOf = (matchId) => rooms.get(matchId) || rooms.set(matchId, new Set()).get(matchId);
 
   // Send to every socket on THIS instance. Serialise once, then write the same string to each.
@@ -134,9 +135,15 @@ export function createHub({ streamBalls = dbBallStream, bus = createMemoryBus() 
     // Hook into the HTTP server: only /ws upgrades are accepted.
     attach(server) {
       server.on('upgrade', (req, socket, head) => {
-        if (new URL(req.url, 'http://x').pathname !== '/ws') return socket.destroy();
+        if (draining || new URL(req.url, 'http://x').pathname !== '/ws') return socket.destroy();
         wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
       });
+    },
+    // Server shutting down: refuse new sockets and ask every fan to reconnect now (1012 = service restart).
+    // The fan's next connection lands on another instance and replays from its last seq.
+    drain() {
+      draining = true;
+      for (const room of rooms.values()) for (const c of room) c.ws.close(1012, 'Server restarting');
     },
     close() {
       clearInterval(pinger);
