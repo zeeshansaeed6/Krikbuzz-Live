@@ -48,9 +48,11 @@ In rough order:
    *Fix:* cache the scorecard snapshot for about a second (or serve it through a CDN), cache `/balls` responses, add random jitter to every reconnect (it is already used after a server restart), and keep the recent balls in Redis so replay does not touch MongoDB.
 3. **Per-ball database work.** One insert per ball is fine. But leaderboard queries, prediction scoring and the Ask endpoint grow with users.
    *Fix:* keep the leaderboard in a Redis sorted set updated when an over is scored, and cache it.
-4. **State kept in one process.** The chat and Ask rate limiters are in memory per instance, so a user could get N times the limit across N instances. Move the counters to Redis.
-5. **LLM cost and limits.** Chat moderation and Ask each call the LLM per request. At this scale add per-user and global budgets, cache identical questions, and rely more on the word check.
-6. **Payload size.** A ball message is about 600 bytes. Trim field names or send only what changed, and enable WebSocket compression, to cut bandwidth.
+4. **State kept in one process.** The chat, Ask, login and forgot-password rate limiters are in memory per instance, so a user could get N times the limit across N instances. Move the counters to Redis. (The daily email cap is already counted in MongoDB, so it holds across instances.)
+5. **LLM cost and limits.** Chat moderation and Ask each call the LLM per request. Each model already has a daily and a per-minute cap, and the app falls back to its non-AI answers when they are reached, so at 100,000 fans most chat and Ask traffic would get the fallback. At this scale add per-user budgets, cache identical questions, and rely more on the word check.
+6. **Checking login tokens.** Every logged-in request reads the account's `tokenVersion` from MongoDB (see Password reset). It is one read by primary key that returns a single number, but it is one more database round trip on every such request. The WebSocket feed needs no login, so it does not pay this; the Predict tab does, with about 3 logged-in requests per fan per over (the open over, the refresh after scoring, the prediction). With 100,000 fans predicting, that is about 300,000 extra reads per over, roughly 20,000 a second, bunched at the start of each over. On today's deployment each read also adds a full Render-to-Atlas round trip (about 240 ms, as the two are in different regions).
+   *Fix:* keep `tokenVersion` in Redis or a short in-memory cache and publish an invalidation when someone resets, or keep a small Redis set of accounts that reset recently and check only that.
+7. **Payload size.** A ball message is about 600 bytes. Trim field names or send only what changed, and enable WebSocket compression, to cut bandwidth.
 
 ## Load test on the live site
 
@@ -59,6 +61,17 @@ In rough order:
 - **From GitHub Actions** (3 runs, on a runner in Texas): 0 missed, 0 duplicates, 0 deliveries over 1 s. Slowest delivery 478 ms; median about 280 ms, most of it the database save.
 - **From a home connection in India** (1 run): none missed, but 76 of 1,100 deliveries took over 1 s, the slowest 4.4 s. The server timings show those balls were saved and sent on time, so the delay was probably on the home network or its path to the site. That is not proven, and the cloud test ran from Texas, not India.
 
+## Password reset
+
+1. `POST /api/auth/forgot-password` answers `202` with the same message for every email, before it looks anything up. The lookup and the email happen afterwards in the background, so neither the answer nor its timing shows whether an account exists. Each client may ask 5 times per 15 minutes and each email 3 times per hour.
+2. For a real fan account the server makes 32 random bytes as the token and stores only its SHA-256, with an expiry 15 minutes ahead. A newer request replaces the older token. Admin accounts get no email: their password comes from the server's environment.
+3. The email (Resend, from a verified subdomain) links to `APP_URL/reset-password#token=...`. The link is built from `APP_URL`, never from the request's Host header, so a forged header cannot send someone to another site. The token sits after `#`, which browsers never send to a server, so it cannot end up in Render's or Cloudflare's request logs. The page removes it from the address bar once read. Tokens and links are never logged.
+4. At most 80 emails go out per UTC day (counted in MongoDB), below Resend's free 100, so one person cannot use up the quota.
+5. `POST /api/auth/reset-password` checks the password with signup's rules, then does one atomic update: it matches only an unexpired token hash, sets the new password, removes the token (so it works once) and raises the account's `tokenVersion`.
+6. Login tokens carry `tokenVersion`. Every logged-in request reads the account's current value and refuses a token with an older one, so after a reset every earlier login of that account stops working, on every device. Tokens issued before this field existed count as version 0, so nobody else was logged out when it shipped. The cost of that read is in point 6 of the section above.
+
+`test/password-reset.test.js` covers the same answer for real and unknown emails, the answer not waiting for the email, hash-only storage, `APP_URL` over a forged Host header, expiry, reuse, a wrong token, a newer link replacing an older one, only the reset account being logged out, both rate limits, the daily cap, and that no token or link is logged. No real email is sent in tests.
+
 ## Other decisions
 
 - **One simulator.** Exactly one process bowls. Instances that run the simulator compete for a lease document in MongoDB; the holder renews it every 2 s and the others wait. A holder that stops renewing for 10 s loses it. The unique `(matchId, seq)` index is the last guard: a second ball with the same `seq` is refused.
@@ -66,4 +79,4 @@ In rough order:
 - **Why `loop` is stored.** The demo match repeats, so (innings, over) repeats. Predictions and scoring always carry the loop number, which keeps an old prediction from being scored against a new match.
 - **Prediction race.** A ball can be stored between "is this over open?" and "save the prediction". The prediction is saved first, then the over is checked again, and the prediction is removed if the over has started.
 - **Scoring once.** A prediction is only updated while `scored` is false, so running the scorer twice, or after a restart, cannot double-award points. Overs that never happen (a chase that ended early) are voided with 0 points.
-- **Shortcuts.** Rate limiting is in memory per instance; Ask is limited to the current match run. They are noted in the code with `shortcut:` comments where relevant.
+- **Shortcuts.** Rate limiting is in memory per instance; Ask is limited to the current match run; AI commentary and summaries count only the fans connected to the instance that bowls, so during a deploy fans still on the old instance do not count. They are noted in the code with `shortcut:` comments where relevant.
