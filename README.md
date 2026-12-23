@@ -1,118 +1,195 @@
 # Krikbuzz Live
 
-A live cricket match centre. A demo match (`demo`) is always being played: one ball about every 2.5 seconds, looping forever. Fans see a scoreboard that is correct to the ball, a ball-by-ball feed with one line of commentary per delivery, over predictions with a leaderboard, live chat, and an "Ask the match" assistant.
+A live cricket match centre: a ball-by-ball scoreboard that reaches every fan within a second, over predictions with a leaderboard, fan chat, and an "Ask the match" assistant that only answers from stored data.
 
-Stack: React + Vite + Tailwind (client), Node + Express + `ws` + MongoDB/Mongoose (server), Gemini for the AI parts. In production one Node process serves the API, the WebSocket at `/ws` and the built client, so there is one link.
+**Live:** https://krikbuzz-live-shkb.onrender.com
 
-## Run it
+![Node 22](https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Express 5](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
+![WebSocket](https://img.shields.io/badge/WebSocket-ws-010101)
+![Gemini](https://img.shields.io/badge/LLM-Gemini-8E75B2?logo=googlegemini&logoColor=white)
+![Render](https://img.shields.io/badge/Hosted-Render-46E3B7?logo=render&logoColor=black)
+
+| Desktop | Mobile: live | Mobile: predict | Mobile: ask |
+|---|---|---|---|
+| <img src="docs/images/desktop-live.png" alt="Desktop: scoreboard, chase bar, run progress chart and the predict panel" width="420"> | <img src="docs/images/mobile-live.png" alt="Mobile: scoreboard and the current over" width="160"> | <img src="docs/images/mobile-predict.png" alt="Mobile: three run buckets for the next over, your predictions and the leaderboard" width="160"> | <img src="docs/images/mobile-ask.png" alt="Mobile: an answer from match data and a refusal" width="160"> |
+
+Screenshots of the live site, taken on 2026-12-23 in a fresh browser.
+
+**Test login (fan):** `demo.fan@example.com` / `demo@123`
+
+## Contents
+
+- [Feature status](#feature-status)
+- [Run it locally](#run-it-locally)
+- [Environment variables](#environment-variables)
+- [API](#api)
+- [WebSocket](#websocket)
+- [Tests](#tests)
+- [Deployment](#deployment)
+- [AI usage log](#ai-usage-log)
+- More: [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams, data model, trade-offs) and [WALKTHROUGH.md](WALKTHROUGH.md) (the three walkthrough questions)
+
+## Feature status
+
+Status is what was checked, not what the code is meant to do. "Untested" means nobody has checked it.
+
+| | Requirement | Status | Note |
+|---|---|---|---|
+| M1 | Auth and roles | Done | Signup always creates a `fan`. The only admin is created from `ADMIN_EMAIL`/`ADMIN_PASSWORD` on start. Roles are checked on the server (`simulate` is admin only). bcrypt (cost 12), JWT for 7 days, HttpOnly `SameSite=Strict` cookie on the web, Bearer token on mobile. Login and signup are rate limited. Forgot password by email (Resend) was added and tested on the live site by the owner. |
+| M2 | Live feed and scoreboard | Done | Every ball is stored with a `seq` that only grows (unique index). The scoreboard maths is one shared file, `server/src/services/score.js`: overs count legal balls only. The demo match bowls a ball every 2.5 s and loops forever. |
+| M3 | Realtime | Done | 50-client load test from GitHub Actions, 3 runs of 60 s: 0 missed, 0 duplicates, 0 deliveries over 1 s, slowest 478 ms. From a home connection in India one run had 76 of 1,100 deliveries over 1 s (none missed); see [WALKTHROUGH.md](WALKTHROUGH.md). Reconnect with `since=<seq>` replays every missed ball in order before live ones (tested with 32,000 stored balls). A deploy pauses the match for about 5 s. |
+| M4 | Predictions | Done | Buckets `0-5`, `6-10`, `11+`. Locked when the over's first ball is stored. One per fan per over, enforced by a unique index. 10 points for the right bucket, 3 for the next one, scored once. The leaderboard is pushed after each over. |
+| M5 | Fan chat | Done | Realtime over the WebSocket. 5 messages per 10 s per user (429). Abuse is blocked with 422: a local word check first, then Gemini as a second opinion (2.5 s timeout); if Gemini fails, the word check decides. |
+| M6a | AI commentary per ball | Partial | Every ball gets a line straight away, built from its own data (a template). At the end of each over one Gemini call writes a line for every ball of that over and replaces the template lines, but only while at least one fan is connected and the daily limit allows. Each line is rejected if it holds a number that is not in its ball's data. On live: 10 of 10 overs got AI lines while a fan was connected; with nobody watching, overs keep the template lines. |
+| M6b | Ask the match | Done | Gemini only turns the question into a query from a fixed list; code computes the answer from stored balls. Other matches, real players, rules and predictions get a refusal with no numbers. Checked on the live site. |
+| M7 | Product quality | Partial | Mobile-first layout with bottom tabs, loading skeletons, empty and error states, a "Reconnecting" banner, a skip link, labelled controls and live regions. Not tested with a real screen reader. |
+| G1 | Two instances with Redis | Partial | Built: with `REDIS_URL` every message goes through Redis pub/sub, and a MongoDB lease lets only one instance bowl. Tested on a local machine with two instances and a local Redis. The live site runs one instance without Redis. |
+| G2 | AI innings summary | Done | A headline and 3 highlights when an innings ends, every number checked against facts computed from the balls. Written by Gemini only if a fan is connected (own daily cap of 200), otherwise a template. Checked on live: AI while connected, template after disconnecting. |
+| Bonus | Wicket push notifications | Done | Web Push with VAPID keys. The owner received a real notification from the live site. |
+| Bonus | Offline scorecard (PWA) | Done | Installable PWA. Checked on live: after one visit, reloading with the network cut shows the last score with "You are offline". |
+| Bonus | Voice "Ask the match" | Partial | Answers can be read aloud (ElevenLabs), and the server's speech-to-text endpoint was checked on live with recorded audio. The web mic (browser speech recognition) and the mobile mic in Expo Go were not tested with a real voice by me. |
+| Extra | Mobile app | Done | `mobile/` is an Expo app (Live, Predict, Chat, Ask). Tested by the owner. |
+
+## Run it locally
+
+Needs Node 22.
 
 ```bash
-cp .env.example .env          # edit the values
-npm run install:all
+cp .env.example .env          # fill in the values you need
+npm run install:all           # server and client dependencies
 npm run build                 # builds the client into client/dist
 npm start                     # http://localhost:3000
 ```
 
-With `MONGODB_URI` empty, the server starts a throwaway in-memory MongoDB (local development only; it is refused in production). If you point a local `.env` at Atlas, use a separate development database (for example `/krikbuzz-dev` in the URI), never the production one. With `GEMINI_API_KEY` empty, every AI feature uses its non-AI fallback, so the app still works.
+- With `MONGODB_URI` empty the server starts a throwaway in-memory MongoDB (refused in production). If you point `.env` at Atlas, use a separate development database, never the production one.
+- With `GEMINI_API_KEY` empty every AI feature uses its non-AI fallback, so the app still works.
+- Client development: `npm --prefix server run dev` and `npm --prefix client run dev` (Vite proxies `/api` and `/ws` to port 3000).
+- Mobile: see [mobile/README.md](mobile/README.md) (set `EXPO_PUBLIC_API_URL` to the server).
 
-For client development run `npm --prefix server run dev` and `npm --prefix client run dev` (Vite proxies `/api` and `/ws`).
+## Environment variables
 
-### Environment variables
+Every variable in [.env.example](.env.example). Only the first group is needed to run.
 
-| Name | Purpose |
+<details>
+<summary>Show all variables</summary>
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | HTTP port |
+| `MONGODB_URI` | empty | MongoDB connection string. Empty = in-memory database (local only) |
+| `JWT_SECRET` | dev value | Signs login tokens. At least 32 characters in production |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | empty | The one admin account, created or updated on start |
+| `GEMINI_API_KEY` | empty | Gemini key. Empty = non-AI fallbacks |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for Ask, chat moderation and innings summaries |
+| `LLM_DAILY_BUDGET`, `LLM_PER_MIN` | `500`, `12` | Calls per day (from midnight Pacific) and per minute for that model |
+| `SUMMARY_LLM_DAILY_BUDGET` | `200` | Summaries' own cap, never more than `LLM_DAILY_BUDGET` minus 300, so Ask and moderation keep at least 300 |
+| `GEMINI_COMMENTARY_MODEL` | `gemini-3.1-flash-lite` | Model for over commentary |
+| `COMMENTARY_LLM_DAILY_BUDGET`, `COMMENTARY_LLM_PER_MIN` | `500`, `12` | Limits for the commentary model. A 429 on one model never pauses the other |
+| `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | `2500`, `5` | Speed and length of the demo match |
+| `TRUST_CLOUDFLARE_IP` | `true` | Rate limits count by `CF-Connecting-IP`. Set `false` on a host without Cloudflare |
+| `APP_URL` | empty | Public address of the site; reset links are built from it, never from the Host header |
+| `RESEND_API_KEY`, `MAIL_FROM` | empty | Forgot-password email through Resend, from a sender on a verified domain. Empty = no email |
+| `MAIL_DAILY_CAP` | `80` | Emails per UTC day, at most 99 (Resend's free plan allows 100) |
+| `BALL_TIMING_LOG` | on in production | One log line per ball: save, broadcast and event-loop timings |
+| `REDIS_URL` | empty | Redis pub/sub for several instances. Empty = in-process bus |
+| `RUN_SIMULATOR` | `true` | `false` stops an instance from ever bowling |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Wicket push notifications (`npx web-push generate-vapid-keys`). Empty = alerts button hidden |
+| `DNS_SERVERS` | empty | DNS servers for networks that refuse the SRV lookup `mongodb+srv` needs |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | key empty | Read answers aloud, and speech to text for the mobile mic |
+| `ADMIN_TOTP_SECRET` | empty | Base32 secret: the admin must also give a 6-digit authenticator code |
+
+`NODE_ENV=production` is set by the Dockerfile. The mobile app reads `EXPO_PUBLIC_API_URL`.
+
+</details>
+
+## API
+
+Logged-in calls send `Authorization: Bearer <token>` (mobile) or the HttpOnly `kb_session` cookie set at signup and login (web).
+
+| Call | Returns, and notes |
 |---|---|
-| `PORT` | HTTP port, default 3000 |
-| `MONGODB_URI` | MongoDB connection string (required in production) |
-| `JWT_SECRET` | Signs login tokens (required in production) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one admin account, created or updated on start |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key, and the model for Ask, chat moderation and innings summaries (default `gemini-3.5-flash-lite`) |
-| `GEMINI_COMMENTARY_MODEL` | Model for commentary (default `gemini-3.1-flash-lite`). Every ball goes out with a template line at once. At the end of each over, if at least one fan is connected, one LLM call writes AI lines for the whole over and replaces the template lines. A line with any number that is not in its ball's data is dropped, and that ball keeps its template line |
-| `LLM_DAILY_BUDGET`, `LLM_PER_MIN` | Most calls per day (counted from midnight Pacific time) and per minute for the Ask model (defaults 500 and 12) |
-| `SUMMARY_LLM_DAILY_BUDGET` | Innings summaries share the Ask model but have their own daily cap (default 200), never more than `LLM_DAILY_BUDGET` minus 300, so Ask and moderation always keep at least 300 calls. A summary is written by the LLM only if a fan is connected when the innings ends; a 503 from Gemini is retried once; otherwise the template is used |
-| `COMMENTARY_LLM_DAILY_BUDGET`, `COMMENTARY_LLM_PER_MIN` | The same for the commentary model (defaults 500 and 12). 500 calls is 500 overs, about 2 hours of watched play a day. Each model has its own limits, so when one is used up, or pauses for 30 minutes after a 429 from Google, the other keeps working. Without the LLM, commentary keeps its template lines and Ask uses its keyword parser |
-| `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | Speed and length of the demo match |
-| `ADMIN_TOTP_SECRET` | Optional base32 secret: the admin must then also give a 6-digit authenticator code |
-| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | Optional: answers read aloud, and speech input in the mobile app if the key has Speech to Text |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional: wicket push notifications (see below) |
-| `REDIS_URL`, `RUN_SIMULATOR` | Optional: several instances (see below). `RUN_SIMULATOR=false` keeps an instance from ever bowling |
-| `TRUST_CLOUDFLARE_IP` | Rate limits count by `CF-Connecting-IP` (default `true`, for Render behind Cloudflare). Set `false` on a host without Cloudflare |
-| `BALL_TIMING_LOG` | One log line per ball with the save, broadcast and event-loop timings. On by default in production |
-| `DNS_SERVERS` | Optional comma-separated DNS servers, for networks that refuse the SRV lookup `mongodb+srv` needs |
-| `APP_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_DAILY_CAP` | Forgot password. Reset emails go through Resend from `MAIL_FROM` (a sender on a domain verified in Resend). Links are built from `APP_URL`, never from the request's Host header. `MAIL_DAILY_CAP` (default 80, at most 99) keeps sending below Resend's free 100 a day. Without the key, sender or URL no email is sent |
+| `GET /api/health` | `{ "status": "ok" }` |
+| `POST /api/auth/signup` `{email,password,name}` | `{ token, user }`. Always a `fan`. Password 8 to 128 characters |
+| `POST /api/auth/login` `{email,password}` | `{ token, user }` |
+| `GET /api/auth/me`, `POST /api/auth/logout` | The logged-in user; clear the session cookie |
+| `POST /api/auth/forgot-password` `{email}` | Always `202` with the same message. 5 per 15 min per client, 3 per hour per email |
+| `POST /api/auth/reset-password` `{token,password}` | `{ ok: true }`. Token works once, expires in 15 min. Logs out that account's older logins |
+| `GET /api/matches` | `{ matches: [...] }` |
+| `GET /api/matches/:id/balls?since=<seq>` | `{ balls: [...] }`: every ball after `seq`, oldest first, streamed from the database |
+| `GET /api/matches/:id/scorecard` | The current match run's balls, the derived scorecard and innings summaries |
+| `POST /api/matches/:id/predictions` `{innings,over,bucket}` | `bucket` is `0-5`, `6-10` or `11+`. 409 if the over has started or you already predicted it |
+| `GET /api/matches/:id/predictions/mine` | The open over and your recent predictions |
+| `GET /api/matches/:id/leaderboard` | `{ leaderboard: [...] }` |
+| `GET` / `POST /api/matches/:id/chat` `{text}` | Recent messages / post one. 429 over 5 per 10 s, 422 for abuse |
+| `POST /api/matches/:id/ask` `{question}` | `{ answer }` from stored data. 10 per minute per client, 200 characters max |
+| `POST /api/matches/:id/simulate` | Admin only: bowls one extra ball |
+| `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/unsubscribe` | Wicket alerts |
+| `POST /api/voice` `{text}`, `POST /api/voice/transcribe` | Spoken answer; speech to text |
+| `GET /api/time` | `{ now }`, used by the load test |
+
+## WebSocket
+
+`wss://<host>/ws?matchId=demo&since=<last seq>` (leave out `since` for live only).
+
+| Message | When |
+|---|---|
+| `{"type":"ball","seq":n,...}` | Every delivery; `seq` only goes up |
+| `{"type":"synced","lastSeq":n}` | Replay finished; live balls follow |
+| `{"type":"commentary","seq":n,"text":"...","source":"template"\|"ai"}` | Template line right after the ball; AI line at the end of the over |
+| `{"type":"leaderboard","leaderboard":[...]}` | After an over is scored |
+| `{"type":"chat","message":{...}}` | A new chat message |
+| `{"type":"summary","summary":{...}}` | An innings ended |
+
+The server closes sockets with code `1012` when it shuts down; clients come back after a random 250 to 1000 ms with their last `seq`.
 
 ## Tests
 
 ```bash
-npm test                                   # unit and integration tests (in-memory MongoDB)
-BASE_URL=https://your-app npm --prefix server run test:contract   # read-only contract tests against any running server; CONTRACT_WRITES=true adds the ones that create accounts, predictions and chat (throwaway database only)
-BASE_URL=https://your-app npm --prefix server run load -- 50 40   # 50 WebSocket clients for 40 seconds
+npm test                                                          # unit and integration, in-memory MongoDB
+BASE_URL=https://krikbuzz-live-shkb.onrender.com npm --prefix server run test:contract   # read-only contract tests
+BASE_URL=https://krikbuzz-live-shkb.onrender.com npm --prefix server run load -- 50 60    # 50 WebSocket clients, 60 s
 ```
 
-The load script checks that every client receives every ball with no gap and no duplicate, that delivery takes under one second (measured with a clock offset worked out from `/api/time`), and that 10 clients which drop and reconnect with their last `seq` catch up fully.
-
-## API
-
-Logged-in calls send `Authorization: Bearer <token>` (the mobile app) or the HttpOnly `kb_session` cookie that signup and login set (the web app).
-
-| Call | Notes |
+| Suite | Last result (2026-12-23) |
 |---|---|
-| `GET /api/health` | `{ "status": "ok" }` |
-| `POST /api/auth/signup` `{email,password,name}` | Always creates a `fan`. Returns `{token,user}` |
-| `POST /api/auth/login` `{email,password}` | Returns `{token,user}` |
-| `GET /api/auth/me` | The logged-in user, or 401 |
-| `POST /api/auth/logout` | Clears the session cookie |
-| `POST /api/auth/forgot-password` `{email}` | Always `202` with the same message, whether or not the account exists; the email is sent in the background. 429 over 5 requests per 15 minutes per client or 3 per hour per email |
-| `POST /api/auth/reset-password` `{token,password}` | Sets a new password (same rules as signup). The token works once, expires after 15 minutes, and only its SHA-256 is stored. Every login token issued before the reset stops working; other accounts stay logged in. 400 for a wrong, used or expired token |
-| `GET /api/matches` | List of matches |
-| `GET /api/matches/:id/balls?since=<seq>` | Every ball after `seq`, oldest first, in one response (no paging). Streamed from a database cursor, so `since=0` on a long history is large (about 12 MB for 31,000 balls). Clients should pass their last `seq`; ours never ask for the whole history |
-| `GET /api/matches/:id/scorecard` | Snapshot: the current match run's balls plus derived scorecard |
-| `POST /api/matches/:id/predictions` `{innings,over,bucket}` | `bucket` is `0-5`, `6-10` or `11+`. 409 if the over has started or you already predicted it |
-| `GET /api/matches/:id/predictions/mine` | The open over and your recent predictions |
-| `GET /api/matches/:id/leaderboard` | Points per fan |
-| `GET/POST /api/matches/:id/chat` | 429 over 5 messages per 10 s, 422 for abuse |
-| `POST /api/matches/:id/ask` `{question}` | `{answer}`, computed from the stored balls only. No login needed. 429 over 10 questions per minute for each client (the account when signed in, else the visitor's address), questions over 200 characters get 400 |
-| `POST /api/matches/:id/simulate` | Admin only: bowls one extra ball |
-| `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/unsubscribe` | Wicket push notifications; 503 when VAPID keys are not set |
-| `POST /api/voice` `{text}` | Spoken audio for an answer (ElevenLabs); 503 when not set up |
-| `POST /api/voice/transcribe` (audio body) | Speech to text for the mobile mic; 503 when the key lacks Speech to Text |
-| `GET /api/time` | `{now}`: lets the load test work out its clock offset |
+| Server tests: 148 tests in 22 files | 147 pass, 1 skipped (the Redis test needs `REDIS_URL`) |
+| Contract tests on the live site | 11 pass, 5 skipped (the ones that write data run only with `CONTRACT_WRITES=true`, against a throwaway database) |
+| Load test from GitHub Actions, 3 x 60 s | 0 missed, 0 duplicates, 0 over 1 s; median about 280 ms, slowest 478 ms |
 
-### WebSocket
+No test calls the real Gemini or Resend APIs or sends email.
 
-`ws://<host>/ws?matchId=demo&since=<last seq>`
+## Deployment
 
-- `{"type":"ball","seq":n,...}`: every delivery; `seq` only goes up.
-- `{"type":"commentary","seq":n,"text":"...","source":"template"|"ai"}`: the commentary line for a ball. The template line follows the ball at once; the AI line replaces it when the over ends.
-- `{"type":"leaderboard","leaderboard":[...]}`: pushed after an over is scored.
-- `{"type":"chat","message":{...}}`: a new chat message.
-- `{"type":"summary","summary":{...}}`: the summary of an innings that just ended.
-- `{"type":"synced","lastSeq":n}`: replay finished, live balls follow. A connection with `since=<seq>` receives every ball after that `seq`, in order, however far back it is: the server streams from the database and waits for slow clients, and live balls that arrive meanwhile are sent after the replay. (32,000 balls take about 2 s locally.) The server no longer sends `resync`; clients still handle it.
+- One Docker image (`Dockerfile`) serves the API, the WebSocket at `/ws` and the built client, so there is one link.
+- Hosted on Render (Starter plan, see `render.yaml`) behind Cloudflare, with MongoDB Atlas. Render deploys every commit on `main`; commits with `[skip render]` in the message do not deploy.
+- Secrets are set in the Render dashboard, never in the repo. `render.yaml` lists every key.
+- Render and Atlas (Mumbai) are in different regions, which adds about 240 ms to each ball save.
+- A deploy runs the old and new server side by side; a lease in MongoDB lets only one bowl, which pauses the match for about 5 s.
 
-## How it is built
+## AI usage log
 
-- **Balls** are stored with a `seq` that only grows, across loops and restarts (unique index on `matchId, seq`). The simulator rebuilds its state from stored balls on start, so a restart carries on where it stopped.
-- **Scoring maths** lives in one pure file, `server/src/services/score.js`. Overs count legal balls only (wides and no-balls do not). The browser imports the same file, so the server and every client agree.
-- **Predictions** lock when the first ball of the over is stored. One per fan per over is enforced by a unique index that includes an internal `loop` number (the demo match repeats). Each over is scored once.
-- **AI** is described in [WALKTHROUGH.md](WALKTHROUGH.md).
+I did not write the code by hand. AI wrote it from my prompts; I decided what to build and checked the results.
 
-## Offline scorecard and wicket alerts
+**My part**
 
-The client is an installable PWA. A service worker keeps the last scorecard so the page opens and shows it with no network (live data is never cached). For wicket push notifications run `npx web-push generate-vapid-keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`). Without them the "Wicket alerts" button is hidden. A notification is skipped while the app is open and visible.
+- I created the GitHub repository and handled my GitHub account.
+- I required separate branches, pull requests, and commits under my name only.
+- I decided the features and additional ideas, and gave Claude Code the prompts to build them.
+- Using ElevenLabs for voice was my idea, and I set up its API key.
+- I set up the API keys and secrets.
+- I reviewed the code and tested features on the live site.
+- I tested the mobile app myself, and it works.
 
-## Voice
+**AI's part**
 
-The web Ask tab has a mic button (browser speech recognition, shown only where supported). The mobile app records audio and sends it to `/api/voice/transcribe`. Both can read answers aloud through `/api/voice`. These need `ELEVENLABS_API_KEY`; without it the voice buttons report that voice is not set up.
+| Tool | What it did |
+|---|---|
+| Claude Code (Anthropic) | Wrote the code from my prompts, designed the UI, structured the backend and did the deep testing (unit, integration, contract and load tests, live checks). It also ran the Git work: branches, commits and pull requests under my name. |
+| Claude (chat) | Explained the problem statement, drafted the project rules and prompts, reviewed reports and code, tested the live site, and helped with DNS records. |
+| Gemini (inside the product) | `gemini-3.1-flash-lite` writes over commentary. `gemini-3.5-flash-lite` turns Ask questions into a fixed query, gives a second opinion on chat moderation, and writes innings summaries. Its output is never trusted: commentary and summaries are rejected if they contain a number that is not in the data, Ask answers are computed by code, and every feature has a non-AI fallback. |
+| ElevenLabs (inside the product) | Reads answers aloud and turns recorded speech into text. Optional; the app works without it. |
 
-## Running two instances (Redis)
-
-Set `REDIS_URL` on every instance. `RUN_SIMULATOR=false` is optional: the lease below already lets only one instance bowl. Every outgoing message (balls, commentary, chat, leaderboard) is published to Redis and each instance delivers it to its own sockets, so a fan gets everything whichever instance they are connected to, and reconnect replay works against either instance. Only one instance bowls at a time: it holds a lease document in MongoDB and renews it every 2 seconds. A starting instance takes the lease, so during a deploy (old and new instance running side by side) the old one stops bowling within about 2 seconds, then reads new balls from the database every half second and sends them to the fans still connected to it until it shuts down. On SIGTERM an instance hands the lease over at once (another instance bowls within about 2 seconds), refuses new sockets and closes open ones with code 1012; the web and mobile clients reconnect after a random 250 to 1000 ms with their last seq, so they land on another instance and miss nothing. If the holder dies without a SIGTERM and stops renewing for 10 seconds, another instance takes over. If a fan's feed ever skips a seq, the hub sends the missing balls from the database before the next live one. As a last guard, the unique `(matchId, seq)` index refuses a second ball with the same seq and that instance reloads its state and tries again. Without `REDIS_URL` an in-process bus is used.
-
-## Deploy
-
-One Docker image runs everything. It needs a host that supports WebSockets and a MongoDB database (MongoDB Atlas free tier works). `render.yaml` is included for Render.
-
-On Render: New, Blueprint, pick this repo. `render.yaml` uses the Starter plan, which stays running, and asks for each secret on first deploy. Required: `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`. `JWT_SECRET` is generated. Optional: `ELEVENLABS_API_KEY` (spoken answers, and speech input if the key has Speech to Text), `VAPID_*` (wicket push, make keys with `npx web-push generate-vapid-keys`), `ADMIN_TOTP_SECRET`, and for forgot password `APP_URL`, `RESEND_API_KEY` and `MAIL_FROM` (a sender on a domain verified in Resend). On the free plan the service sleeps after 15 minutes without traffic; if you switch `plan` to `free`, point an uptime monitor at `/api/health` every 5 minutes. Balls continue from the last stored `seq` after any restart. Rate limits count by the visitor's address from `CF-Connecting-IP`, which Cloudflare (in front of Render) sets and overwrites. On a host without Cloudflare set `TRUST_CLOUDFLARE_IP=false`.
-
-## Mobile app
-
-The `mobile/` folder is an Expo app (Home, Live with scorecard and chat, Predict and Ask) for the same match. See [mobile/README.md](mobile/README.md) to run it in Expo Go.
+AI also helped me understand the project.
