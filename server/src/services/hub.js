@@ -1,12 +1,13 @@
 import { WebSocketServer } from 'ws';
-import { ballsSince as dbBallsSince, isKnownMatch } from './matchService.js';
+import { ballStream as dbBallStream, isKnownMatch } from './matchService.js';
 import { createMemoryBus } from './bus.js';
 
-const MAX_REPLAY = 20000; // a client further behind than this reloads the snapshot instead
-const MAX_BACKLOG_BYTES = 1_000_000; // a client this far behind on receiving is dropped
+const MAX_BACKLOG_BYTES = 1_000_000; // a live client this far behind on receiving is dropped; it reconnects and catches up
+const REPLAY_ACK_EVERY = 200; // a replay waits for the socket to take what it has been given after this many balls
+const MAX_LIVE_BUFFER = 2000; // live balls held back for one client while it replays; past this they are read from the database instead
 const PING_MS = 25000;
 
-export function createHub({ fetchBallsSince = dbBallsSince, bus = createMemoryBus() } = {}) {
+export function createHub({ streamBalls = dbBallStream, bus = createMemoryBus() } = {}) {
   const rooms = new Map(); // matchId -> Set of clients
   const wss = new WebSocketServer({ noServer: true });
 
@@ -16,8 +17,11 @@ export function createHub({ fetchBallsSince = dbBallsSince, bus = createMemoryBu
   function deliverLocal({ matchId, message }) {
     const text = JSON.stringify(message);
     for (const c of rooms.get(matchId) || []) {
-      if (message.type === 'ball' && c.replaying) c.buffer.push(message); // held back until replay is done
-      else deliver(c, text);
+      if (message.type === 'ball' && c.replaying) {
+        // Held back until the replay is done. If the replay is very slow this stops growing and the replay reads the rest from the database.
+        if (c.buffer.length < MAX_LIVE_BUFFER) c.buffer.push(message);
+        else c.overflow = true;
+      } else deliver(c, text);
     }
   }
 
@@ -39,25 +43,38 @@ export function createHub({ fetchBallsSince = dbBallsSince, bus = createMemoryBu
 
   // The reconnect algorithm. Order matters:
   //  1. join the room first, so every new live ball is caught in `buffer`
-  //  2. send the stored balls after `since`
-  //  3. flush the buffer, skipping seq already sent, then go live (no await between flush and going live)
-  async function replay(c, since) {
-    let cursor = since;
+  //  2. stream every stored ball after `since`, waiting for the socket now and then so a slow client never makes us hold the history
+  //  3. flush the buffer, then go live. Nothing awaits between the flush and going live.
+  //     If the buffer overflowed or has a gap, read the database again from the last ball sent and repeat.
+  // There is no limit on how far back `since` can be: one connection receives every ball after it, in order.
+  const flushed = (ws, text) => new Promise((resolve, reject) => ws.send(text, (err) => (err ? reject(err) : resolve())));
+
+  async function streamStored(c) {
     let sent = 0;
-    while (true) {
-      const page = await fetchBallsSince(c.matchId, cursor);
-      for (const b of page) sendBall(c, { type: 'ball', ...b });
-      sent += page.length;
-      if (!page.length || page.length < 5000) break;
-      cursor = page.at(-1).seq;
-      if (sent >= MAX_REPLAY) {
-        deliver(c, JSON.stringify({ type: 'resync' }));
+    for await (const ball of streamBalls(c.matchId, c.lastSent)) {
+      if (c.ws.readyState !== 1) return; // client left: stop reading, the generator closes its cursor
+      if (ball.seq <= c.lastSent) continue;
+      c.lastSent = ball.seq;
+      const text = JSON.stringify({ type: 'ball', ...ball });
+      if (++sent % REPLAY_ACK_EVERY === 0) await flushed(c.ws, text);
+      else c.ws.send(text);
+    }
+  }
+
+  async function replay(c) {
+    for (;;) {
+      await streamStored(c);
+      if (c.ws.readyState !== 1) return;
+      const held = c.buffer.sort((a, b) => a.seq - b.seq).filter((m) => m.seq > c.lastSent);
+      const complete = !c.overflow && held.every((m, i) => m.seq === c.lastSent + 1 + i);
+      c.buffer = [];
+      c.overflow = false;
+      if (complete) {
+        for (const m of held) sendBall(c, m);
+        c.replaying = false;
         break;
       }
     }
-    for (const m of c.buffer.sort((a, b) => a.seq - b.seq)) sendBall(c, m);
-    c.buffer = [];
-    c.replaying = false;
     deliver(c, JSON.stringify({ type: 'synced', lastSeq: c.lastSent }));
   }
 
@@ -70,7 +87,7 @@ export function createHub({ fetchBallsSince = dbBallsSince, bus = createMemoryBu
     const since = sinceParam === null ? null : Number(sinceParam);
     if (since !== null && (!Number.isInteger(since) || since < 0)) return ws.close(4400, 'Bad since');
 
-    const c = { ws, matchId, buffer: [], replaying: since !== null, lastSent: since ?? 0, alive: true };
+    const c = { ws, matchId, buffer: [], overflow: false, replaying: since !== null, lastSent: since ?? 0, alive: true };
     ws.on('pong', () => (c.alive = true));
     ws.on('error', () => {});
     ws.on('close', () => roomOf(matchId).delete(c));
@@ -78,7 +95,7 @@ export function createHub({ fetchBallsSince = dbBallsSince, bus = createMemoryBu
 
     if (since === null) return deliver(c, JSON.stringify({ type: 'synced', lastSeq: null })); // live only
     try {
-      await replay(c, since);
+      await replay(c);
     } catch (err) {
       console.error('replay failed:', err.message);
       ws.close(1011, 'Replay failed'); // client reconnects with its last seq and tries again

@@ -3,18 +3,20 @@ import { InningsSummary, summaryToJson } from '../models/InningsSummary.js';
 import { deriveMatch } from './score.js';
 import { matchInfo, MATCH_ID } from './matchData.js';
 
-const MAX_BALLS_PER_REQUEST = 5000;
-
 export const isKnownMatch = (id) => id === MATCH_ID;
-
-// Up to one page of balls after `since`, oldest first. The WebSocket replay pages through history with this.
-export async function ballsSince(matchId, since) {
-  const balls = await Ball.find({ matchId, seq: { $gt: since } }).sort({ seq: 1 }).limit(MAX_BALLS_PER_REQUEST);
-  return balls.map(ballToJson);
-}
 
 // Every ball after `since`, oldest first, read from a database cursor so memory stays flat however long the history is.
 export const ballCursor = (matchId, since) => Ball.find({ matchId, seq: { $gt: since } }).sort({ seq: 1 }).lean().batchSize(1000).cursor();
+
+// The same balls as client-ready objects, one at a time. Closing the loop early closes the cursor.
+export async function* ballStream(matchId, since) {
+  const cursor = ballCursor(matchId, since);
+  try {
+    for (let doc = await cursor.next(); doc; doc = await cursor.next()) yield ballToJson(doc);
+  } finally {
+    await cursor.close().catch(() => {});
+  }
+}
 
 // What a client needs to draw the screen: every ball of the current match run (at most
 // two short innings, not the whole history) plus the derived scorecard.
