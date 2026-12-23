@@ -44,19 +44,19 @@ export function App() {
       <ConnectionBanner status={status} error={error} onRetry={reload} />
 
       <header className="border-b border-rule bg-paper">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
-          <h1 className="flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[24px] font-bold leading-none tracking-[-0.01em] sm:text-[28px]">
-            <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-3 min-[360px]:px-4">
+          <h1 className="flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[18px] font-bold leading-none tracking-[-0.01em] min-[360px]:text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
+            <svg viewBox="0 0 32 32" className="h-5 w-5 min-[360px]:h-6 min-[360px]:w-6 min-[400px]:h-7 min-[400px]:w-7" aria-hidden="true">
               <circle cx="16" cy="16" r="14" fill="var(--color-leather)" />
               <path d="M6 9c5 3 5 11 0 14M26 9c-5 3-5 11 0 14" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.2 2.4" />
             </svg>
             <span><GravityText text="Krikbuzz" /> <GravityText text="Live" className="font-semibold text-field" /></span>
           </h1>
-          <div className="flex items-start gap-2 whitespace-nowrap pt-3 text-[14px] text-ink-2 sm:gap-3">
+          <div className="flex items-start gap-3 whitespace-nowrap pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
             <ThemeToggle />
             {!user && (
-              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-4 text-[14px] font-semibold text-on-field hover:bg-field-deep">Log in</button>
+              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-2.5 text-[14px] font-semibold text-on-field hover:bg-field-deep min-[360px]:px-3 min-[400px]:px-4">Log in</button>
             )}
             {user && (
               <p className="flex items-center gap-3 pt-1">
