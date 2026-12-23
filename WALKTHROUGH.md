@@ -31,7 +31,7 @@ Dead connections (a phone that lost signal without closing the socket) are found
 - The LLM never answers. It only turns the question into `{type, params}` from a fixed list (top scorer, score, run rate, sixes, extras, one player's figures, and so on).
 - That plan is validated: unknown types, bad innings, unknown players and out-of-range overs are rejected, and extra fields are dropped.
 - Plain code then reads the balls from MongoDB, computes the numbers with the same scoring functions as the scoreboard, and writes the sentence from a template. Every number in an answer therefore comes from stored data.
-- Anything outside the list (predictions, other matches, opinions) gets a fixed refusal with no numbers. An unknown player gets "I don't have a player called ...".
+- Anything the stored balls cannot answer gets a fixed refusal with no numbers: predictions ("who will win"), other matches and seasons, real players' career figures, cricket rules and history. There is no general cricket knowledge mode, so the LLM never writes an answer in its own words. An unknown player gets "I don't have a player called ...". `test/ai.test.js` checks these refusals with the LLM working, returning a bad plan, and down.
 - The question is treated as untrusted text. It is only ever placed inside delimiters in the prompt, its words are never copied into the answer, and a prompt-injection attempt can at worst produce a different valid query.
 - If the LLM is down, a keyword parser maps common questions, so Ask still works.
 

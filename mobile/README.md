@@ -5,7 +5,7 @@ An Expo app that shows the same live match as the website. It has four tabs:
 - **Home**: the headline, the live score, Log in or Watch as guest, the Wicket alerts switch and shortcuts to the other tabs.
 - **Live**: three views. Live has the scoreboard, chase progress, top performers, runs by over, key moments and ball by ball, with a Share button on fours, sixes and wickets. Scorecard has the batting and bowling tables and fall of wickets. Chat is the fan chat. Once the match has a result, a summary card appears at the top of Live.
 - **Predict**: sign up, pick the runs in the next over, see your record and the leaderboard.
-- **Ask**: match questions and general cricket questions, with a Mic button to speak a question and a Listen button that reads an answer aloud.
+- **Ask**: questions about this match, answered only from its recorded balls, with a Mic button to speak a question and a Listen button that reads an answer aloud.
 
 The header has a theme button: tap to switch between light and dark, long press to follow the phone's setting again.
 

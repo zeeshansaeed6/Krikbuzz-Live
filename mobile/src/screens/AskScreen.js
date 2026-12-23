@@ -7,7 +7,7 @@ import { speak, transcribe } from '../voice';
 import { Button, Card } from '../components';
 import { fonts, useTheme } from '../theme';
 
-const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'What is a googly?', 'Explain the LBW rule'];
+const SUGGESTIONS = ['Which teams are playing?', 'Who is batting?', 'What is the score?', 'Who is the top scorer?', 'How many sixes so far?', 'Who took the most wickets?', 'What is the run rate?'];
 
 export function AskScreen() {
   const t = useTheme();
@@ -66,8 +66,8 @@ export function AskScreen() {
     setQuestion('');
     setThread((th) => [...th, { question: text }]);
     try {
-      const { answer, source } = await api('/matches/demo/ask', { method: 'POST', body: { question: text } });
-      setThread((th) => th.map((x, i) => (i === th.length - 1 ? { ...x, answer, general: source === 'cricket-ai' } : x)));
+      const { answer } = await api('/matches/demo/ask', { method: 'POST', body: { question: text } });
+      setThread((th) => th.map((x, i) => (i === th.length - 1 ? { ...x, answer } : x)));
     } catch (e) {
       setThread((th) => th.map((x, i) => (i === th.length - 1 ? { ...x, error: e.message } : x)));
     } finally {
@@ -81,8 +81,8 @@ export function AskScreen() {
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
         {thread.length === 0 ? (
           <View>
-            <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 28, letterSpacing: 0.3 }}>Ask about the match or the game</Text>
-            <Text style={{ color: t.ink2, marginTop: 4, marginBottom: 12 }}>Match figures come from the ball data. Other cricket questions are answered from general knowledge.</Text>
+            <Text style={{ color: t.ink, fontFamily: fonts.display, fontSize: 28, letterSpacing: 0.3 }}>Ask about the match</Text>
+            <Text style={{ color: t.ink2, marginTop: 4, marginBottom: 12 }}>Answers come from the balls recorded in this match.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {SUGGESTIONS.map((s) => (
                 <Pressable key={s} onPress={() => ask(s)} style={({ pressed }) => ({ borderWidth: 1, borderColor: t.rule, backgroundColor: t.paper, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
@@ -100,7 +100,6 @@ export function AskScreen() {
               {x.answer ? (
                 <>
                   <Text style={{ color: t.ink, fontSize: 15, lineHeight: 21 }}>{x.answer}</Text>
-                  {x.general && <Text style={{ color: t.ink3, fontSize: 12, marginTop: 6 }}>General cricket knowledge, not from this match's data.</Text>}
                   <Pressable onPress={() => listen(i, x.answer)} disabled={voice.index === i && voice.state === 'loading'} accessibilityRole="button" accessibilityLabel="Read the answer aloud" hitSlop={8} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
                     <Text style={{ color: t.field, fontWeight: '700', fontSize: 13 }}>{voice.index === i && voice.state === 'loading' ? 'Loading voice...' : 'Listen'}</Text>
                   </Pressable>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
 import { Ball } from '../src/models/Ball.js';
 import { templateLine, isGrounded, buildOverCommentary } from '../src/services/commentary.js';
-import { ruleBasedParse, validatePlan, REFUSAL, OFF_TOPIC, KNOWLEDGE_DOWN } from '../src/services/ask.js';
+import { ruleBasedParse, validatePlan, REFUSAL } from '../src/services/ask.js';
 import { computeInnings } from '../src/services/score.js';
 
 const ball = (o = {}) => ({ seq: 5, label: '0.3', over: 1, ball: 3, legal: true, runs: 4, batRuns: 4, extraRuns: 0, extraType: null, wicket: false, dismissal: null, batter: 'R. Menon', bowler: 'Y. Patil', totalRuns: 20, totalWickets: 1, totalLegalBalls: 3, ...o });
@@ -71,8 +71,8 @@ test('plans from the LLM are validated: unknown types, bad innings and bad playe
 // ---------- ask: end to end against stored balls ----------
 
 let t, llmPlan;
-let llmText = 'NOT_CRICKET';
-const fakeLlm = { enabled: true, generate: async (o) => { if (llmPlan === 'fail') throw new Error('down'); return o.json ? JSON.stringify(llmPlan) : llmText; } };
+const llmCalls = [];
+const fakeLlm = { enabled: true, generate: async (o) => { llmCalls.push(o); if (llmPlan === 'fail') throw new Error('down'); return JSON.stringify(llmPlan); } };
 before(async () => {
   t = await startTestServer({ llm: fakeLlm, askLimit: { max: 1000, windowMs: 1000 } });
   for (let i = 0; i < 50; i++) await t.simulator.bowl();
@@ -118,9 +118,8 @@ test('counts: sixes, wides and over runs match the database', async () => {
 });
 
 test('refuses what the data cannot answer: predictions, other matches, nonsense', async () => {
-  llmText = 'NOT_CRICKET';
-  assert.equal((await ask('who will win tomorrow?', { type: 'unsupported' })).answer, OFF_TOPIC);
-  assert.equal((await ask('what is the capital of France', { type: 'unsupported' })).answer, OFF_TOPIC);
+  assert.equal((await ask('who will win tomorrow?', { type: 'unsupported' })).answer, REFUSAL);
+  assert.equal((await ask('what is the capital of France', { type: 'unsupported' })).answer, REFUSAL);
   assert.equal((await ask('who will win the match?', 'fail')).answer, REFUSAL); // keyword fallback also refuses
 });
 
@@ -194,26 +193,26 @@ test('keyword parser understands captain and squad questions', () => {
   assert.equal(validatePlan({ type: 'squad', params: { team: 7 } }, 5), null);
 });
 
-test('general cricket questions get a labelled knowledge answer, not match data', async () => {
-  llmText = 'A googly is a delivery bowled by a leg spinner that turns the other way, into a right-handed batter.';
-  const r = await ask('what is a googly?', { type: 'cricket', params: {} });
-  assert.equal(r.source, 'cricket-ai');
-  assert.match(r.answer, /googly/i);
-  llmText = '**Bold** answer with `code`';
-  assert.equal((await ask('lbw rule?', { type: 'cricket' })).answer, 'Bold answer with code');
+// M6: answers come only from stored match data. General cricket knowledge, real players and predictions are refused.
+const OUTSIDE = ["What is Virat Kohli's batting average?", 'Who will win the match?', 'What is a googly?', 'Explain the LBW rule', 'Who won the 2011 World Cup?', 'What is the capital of France?'];
+
+test('questions the stored balls cannot answer get a clear refusal, from the LLM path and the keyword fallback', async () => {
+  for (const q of OUTSIDE) {
+    for (const plan of [{ type: 'unsupported', params: {} }, { type: 'cricket', params: {} }, 'fail']) { // 'cricket' is no longer a type; 'fail' = LLM down
+      llmCalls.length = 0;
+      const r = await ask(q, plan);
+      assert.equal(r.answer, REFUSAL, `${q} with ${JSON.stringify(plan)}`);
+      assert.notEqual(r.source, 'cricket-ai');
+      assert.ok(llmCalls.every((c) => c.json), 'only the JSON query step may call the LLM: no free-text answer'); 
+    }
+  }
+  assert.doesNotMatch(REFUSAL, /\d/); // a refusal never contains a number
 });
 
-test('off-topic, match-data and failing knowledge calls are handled', async () => {
-  llmText = 'NOT_CRICKET';
-  assert.equal((await ask('capital of France?', { type: 'unsupported' })).answer, OFF_TOPIC);
-  llmText = 'MATCH_QUESTION';
-  assert.equal((await ask('who will win?', { type: 'cricket' })).answer, REFUSAL);
-  // A failing model must not call a valid question unanswerable, and common terms still get an answer.
-  assert.equal((await ask('who invented test cricket?', 'fail')).answer, KNOWLEDGE_DOWN);
-  const g = await ask('what is a googly?', 'fail');
-  assert.equal(g.source, 'cricket-ai');
-  assert.match(g.answer, /leg-spinner/);
-  assert.doesNotMatch(REFUSAL, /googly/);
+test('a real player the match does not have is refused by name, with no figures', async () => {
+  const r = await ask("What is Virat Kohli's batting average?", { type: 'player', params: { player: 'Virat Kohli' } });
+  assert.match(r.answer, /don't have a player called "Virat Kohli".*only answer from this match/);
+  assert.doesNotMatch(r.answer, /\d/);
 });
 
 // ---------- LLM daily budget ----------
