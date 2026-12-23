@@ -149,13 +149,14 @@ The server closes sockets with code `1012` when it shuts down; clients come back
 
 ```bash
 npm test                                                          # unit and integration, in-memory MongoDB
+REDIS_URL=redis://localhost:6379 npm test                         # also runs the real-Redis test (needs a local Redis)
 BASE_URL=https://krikbuzz-live-shkb.onrender.com npm --prefix server run test:contract   # read-only contract tests
 BASE_URL=https://krikbuzz-live-shkb.onrender.com npm --prefix server run load -- 50 60    # 50 WebSocket clients, 60 s
 ```
 
 | Suite | Last result (2026-12-23) |
 |---|---|
-| Server tests (`npm test`): 148 tests in 21 files under `server/test` | 147 pass, 0 fail, 1 skipped (the Redis test needs `REDIS_URL`) |
+| Server tests (`npm test`): 148 tests in 21 files under `server/test` | 148 pass, 0 fail, 0 skipped, run locally with `REDIS_URL` set to a local Redis. Without `REDIS_URL`, the real-Redis test in `scale.test.js` is skipped (147 pass, 1 skipped) |
 | Contract tests on the live site | 11 pass, 5 skipped (the ones that write data run only with `CONTRACT_WRITES=true`, against a throwaway database) |
 | Load test from GitHub Actions, 3 x 60 s | 0 missed, 0 duplicates, 0 over 1 s; median about 280 ms, slowest 478 ms |
 
