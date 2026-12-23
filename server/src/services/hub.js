@@ -17,11 +17,21 @@ export function createHub({ streamBalls = dbBallStream, bus = createMemoryBus() 
   function deliverLocal({ matchId, message }) {
     const text = JSON.stringify(message);
     for (const c of rooms.get(matchId) || []) {
-      if (message.type === 'ball' && c.replaying) {
+      if (message.type !== 'ball') deliver(c, text);
+      else if (c.replaying) {
         // Held back until the replay is done. If the replay is very slow this stops growing and the replay reads the rest from the database.
         if (c.buffer.length < MAX_LIVE_BUFFER) c.buffer.push(message);
         else c.overflow = true;
-      } else deliver(c, text);
+      } else if (message.seq <= c.lastSent) continue; // already has it (two instances can pass on the same ball)
+      else if (c.lastSent && message.seq > c.lastSent + 1) {
+        // A ball is missing (bowled on an instance this one did not hear from): send the missing ones from the database first.
+        c.replaying = true;
+        c.buffer = [message];
+        runReplay(c);
+      } else {
+        c.lastSent = message.seq;
+        deliver(c, text);
+      }
     }
   }
 
@@ -94,11 +104,15 @@ export function createHub({ streamBalls = dbBallStream, bus = createMemoryBus() 
     roomOf(matchId).add(c);
 
     if (since === null) return deliver(c, JSON.stringify({ type: 'synced', lastSeq: null })); // live only
+    await runReplay(c);
+  }
+
+  async function runReplay(c) {
     try {
       await replay(c);
     } catch (err) {
       console.error('replay failed:', err.message);
-      ws.close(1011, 'Replay failed'); // client reconnects with its last seq and tries again
+      c.ws.close(1011, 'Replay failed'); // client reconnects with its last seq and tries again
     }
   }
   wss.on('connection', onConnection);
