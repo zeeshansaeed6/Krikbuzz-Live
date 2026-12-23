@@ -12,17 +12,20 @@ The client remembers the `seq` of the last ball it saw and connects to `/ws?matc
 
 Why this order: a ball is saved to the database before it is broadcast. If the socket joined the room *after* the database read, a ball saved in between would be in neither. Joining first means a ball is either in the read, in the buffer, or both, and the `seq` check removes the duplicate. `test/realtime.test.js` forces both cases (a ball saved after the read, a ball present in both).
 
-The client also checks the sequence: if a live ball ever arrives with a gap, it reloads the scorecard and reconnects. A client more than 20,000 balls behind gets `resync` and reloads the snapshot instead of a huge replay. Reconnects back off from 1 s to 8 s.
+There is no limit on how far back `since` can go. The replay reads from a database cursor and waits for the socket to take what it was given every 200 balls, so one connection gets every missed ball in order without the server holding the history in memory (`test/replay-history.test.js` replays 32,000 stored balls while live balls keep arriving).
+
+Gaps are caught on both sides. If a live ball skips a `seq` for a fan (for example, it was bowled on another instance), the hub sends the missing balls from the database before the next live one. The client also checks the sequence and reloads if it ever sees a gap. Reconnects back off from 1 s to 8 s; when a server is shutting down it closes sockets with code 1012, and the client comes back after a random 250 to 1000 ms.
 
 Dead connections (a phone that lost signal without closing the socket) are found with ping/pong every 25 s. A client that is too slow to read is dropped and catches up by reconnecting.
 
 ## 2. How is the AI stopped from inventing stats?
 
 **Commentary** (`services/commentary.js`)
-- The prompt contains only that one ball's data as JSON.
-- The reply is checked before use: every number in it (digits or words like "four", "century") must be one of the numbers in the ball data. A line with an invented number, more than one line, or more than 200 characters is thrown away and a template line built from the ball's own fields is used.
-- It is sent as a separate `commentary` message after the ball, so the feed never waits for the LLM. If the LLM is slow (4 s timeout), rate limited or failing, the template is used.
-- The free LLM tier allows far fewer calls than one per ball. A budget (default 8 per minute) is spent first on wickets and boundaries; ordinary balls leave 40% in reserve for them and otherwise get a template line.
+- Every ball gets a template line built from its own fields, sent right after the ball, so the feed never waits for the LLM.
+- At the end of each over, if at least one fan is connected, one LLM call gets that over's balls as JSON and must reply with a JSON array, one line per ball. One call per over (about 240 an hour of watched play) fits the free tier; one per ball (1,440 an hour) would not.
+- Each line is checked against its own ball before use: every number in it (digits or words like "four", "century") must be one of the numbers in that ball's data. A line with an invented number, more than one line, or more than 200 characters is dropped and that ball keeps its template line. Bad JSON, the wrong number of lines, a timeout (8 s) or a 429 leave the whole over on template lines.
+- Lines that pass replace the template lines through a `commentary` message, a few seconds after the over ends.
+- Commentary runs on its own model (`gemini-3.1-flash-lite`) with its own budget (500 calls a day, 12 a minute). Ask and moderation use another model with a separate budget, so a 429 on one never pauses the other.
 
 **Ask the match** (`services/ask.js`)
 - The LLM never answers. It only turns the question into `{type, params}` from a fixed list (top scorer, score, run rate, sixes, extras, one player's figures, and so on).
@@ -39,9 +42,9 @@ Dead connections (a phone that lost signal without closing the socket) are found
 In rough order:
 
 1. **One Node process holding every socket.** Each ball is sent to 100,000 sockets every 2.5 s. That is about 40,000 writes per second from a single event loop, plus memory per connection and the operating system's file descriptor limit. The first symptom is delivery latency growing past one second.
-   *Fix:* run many stateless gateway instances behind a load balancer. Each instance holds a share of the sockets. The simulator (the single writer) publishes each ball to Redis pub/sub and every instance fans it out to its own sockets. The hub already has one entry point, `broadcast(matchId, message)`, so this is a small change.
+   *Fix:* run many stateless gateway instances behind a load balancer. Each instance holds a share of the sockets. The simulator (the single writer) publishes each ball to Redis pub/sub and every instance fans it out to its own sockets. This is already built: with `REDIS_URL` set, the hub's one entry point, `broadcast(matchId, message)`, publishes to Redis and every instance delivers to its own sockets (`test/scale.test.js` runs two instances).
 2. **Reconnect storms.** After a deploy or a network blip, all fans reconnect at once, and each one calls `/scorecard` and replays from MongoDB. That is a spike of database reads.
-   *Fix:* cache the scorecard snapshot for about a second (or serve it through a CDN), cache `/balls` responses, add random jitter to reconnect delays, and keep the recent balls in Redis so replay does not touch MongoDB.
+   *Fix:* cache the scorecard snapshot for about a second (or serve it through a CDN), cache `/balls` responses, add random jitter to every reconnect (it is already used after a server restart), and keep the recent balls in Redis so replay does not touch MongoDB.
 3. **Per-ball database work.** One insert per ball is fine. But leaderboard queries, prediction scoring and the Ask endpoint grow with users.
    *Fix:* keep the leaderboard in a Redis sorted set updated when an over is scored, and cache it.
 4. **State kept in one process.** The chat and Ask rate limiters are in memory per instance, so a user could get N times the limit across N instances. Move the counters to Redis.
@@ -50,8 +53,9 @@ In rough order:
 
 ## Other decisions
 
-- **One simulator.** Exactly one process writes balls. With several instances, only one runs the simulator (a flag or a lock).
+- **One simulator.** Exactly one process bowls. Instances that run the simulator compete for a lease document in MongoDB; the holder renews it every 2 s and the others wait. A holder that stops renewing for 10 s loses it. The unique `(matchId, seq)` index is the last guard: a second ball with the same `seq` is refused.
+- **Deploys pause the match for about 5 s.** Render starts the new server before it stops the old one, and both run the simulator. To make sure only one bowls, the new server takes the lease and then waits 3 s, longer than the old server's 2 s lease check, so the old one has stopped before the new one bowls. The new server then bowls at once. That handover is the pause: 4.95 s between two balls on live (normal spacing is 2.5 s). While both servers run, the old one forwards stored balls to the fans still connected to it. When it gets SIGTERM it hands the lease back and closes its sockets with code 1012; fans reconnect to the new server after 250 to 1000 ms and replay what they missed. Measured from a fan's side during a deploy on live: 5.4 s at the handover, 4.1 s at the old server's shutdown (including the 943 ms reconnect), and no skipped or repeated balls in 359. Before this, a server stopped while holding the lease left nobody bowling for 13.8 s.
 - **Why `loop` is stored.** The demo match repeats, so (innings, over) repeats. Predictions and scoring always carry the loop number, which keeps an old prediction from being scored against a new match.
 - **Prediction race.** A ball can be stored between "is this over open?" and "save the prediction". The prediction is saved first, then the over is checked again, and the prediction is removed if the over has started.
 - **Scoring once.** A prediction is only updated while `scored` is false, so running the scorer twice, or after a restart, cannot double-award points. Overs that never happen (a chase that ended early) are voided with 0 points.
-- **Shortcuts.** Rate limiting is in memory per instance; `/balls` is capped at 5,000 balls per request; Ask is limited to the current match run. They are noted in the code with `shortcut:` comments where relevant.
+- **Shortcuts.** Rate limiting is in memory per instance; Ask is limited to the current match run. They are noted in the code with `shortcut:` comments where relevant.
