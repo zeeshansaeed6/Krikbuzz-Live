@@ -18,7 +18,7 @@ await seedAdmin(config);
 const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerInnings: config.oversPerInnings });
 await simulator.init();
 
-const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget });
+const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget, commentaryShare: config.llmCommentaryShare });
 const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
 wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute, timingLog: config.ballTimingLog ? console.log : null });

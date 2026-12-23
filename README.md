@@ -26,8 +26,8 @@ For client development run `npm --prefix server run dev` and `npm --prefix clien
 | `JWT_SECRET` | Signs login tokens (required in production) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one admin account, created or updated on start |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | LLM for commentary, Ask and moderation |
-| `COMMENTARY_LLM_PER_MIN` | Burst limit for commentary lines that may use the LLM. Only wickets, fours and sixes ever do; every other ball uses a template line |
-| `LLM_DAILY_BUDGET` | Most LLM calls per day, counted from midnight Pacific time (default 400). Commentary may use half; Ask, chat moderation and summaries get the rest. Once it is used up, or after a 429 from the provider, the app uses its built-in answers until the day resets |
+| `COMMENTARY_LLM_PER_MIN` | Burst limit for commentary calls to the LLM. Every ball goes out with a template line at once. At the end of each over, if at least one fan is connected, one LLM call writes AI lines for the whole over and replaces the template lines. A line with any number that is not in its ball's data is dropped, and that ball keeps its template line |
+| `LLM_DAILY_BUDGET` | Most LLM calls per day, counted from midnight Pacific time (default 400). Commentary may use `LLM_COMMENTARY_SHARE` of it (default 0.75, about 300 overs or 75 minutes of watched play at the default 400); Ask, chat moderation and summaries get the rest. Once it is used up, or after a 429 from the provider, the app uses its built-in answers until the day resets |
 | `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | Speed and length of the demo match |
 
 ## Tests
@@ -65,7 +65,7 @@ Auth is `Authorization: Bearer <token>`.
 `ws://<host>/ws?matchId=demo&since=<last seq>`
 
 - `{"type":"ball","seq":n,...}`: every delivery; `seq` only goes up.
-- `{"type":"commentary","seq":n,"text":"..."}`: the AI line for a ball, sent a moment after the ball.
+- `{"type":"commentary","seq":n,"text":"...","source":"template"|"ai"}`: the commentary line for a ball. The template line follows the ball at once; the AI line replaces it when the over ends.
 - `{"type":"leaderboard","leaderboard":[...]}`: pushed after an over is scored.
 - `{"type":"chat","message":{...}}`: a new chat message.
 - `{"type":"synced"}`: replay finished, live balls follow. A connection with `since=<seq>` receives every ball after that `seq`, in order, however far back it is: the server streams from the database and waits for slow clients, and live balls that arrive meanwhile are sent after the replay. (32,000 balls take about 2 s locally.) The server no longer sends `resync`; clients still handle it.
