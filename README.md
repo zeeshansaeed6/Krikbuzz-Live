@@ -35,7 +35,7 @@ For client development run `npm --prefix server run dev` and `npm --prefix clien
 
 ```bash
 npm test                                   # unit and integration tests (in-memory MongoDB)
-BASE_URL=https://your-app npm --prefix server run test:contract   # contract tests against any running server
+BASE_URL=https://your-app npm --prefix server run test:contract   # read-only contract tests against any running server; CONTRACT_WRITES=true adds the ones that create accounts, predictions and chat (throwaway database only)
 BASE_URL=https://your-app npm --prefix server run load -- 50 40   # 50 WebSocket clients for 40 seconds
 ```
 
