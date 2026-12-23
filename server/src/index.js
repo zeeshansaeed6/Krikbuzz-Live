@@ -25,8 +25,23 @@ const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
 wireBallEvents({ simulator, hub, llm, commentaryLlm, push, timingLog: config.ballTimingLog ? console.log : null });
 await scorePending('demo'); // catch up on any over that finished while the server was down
-if (config.runSimulator) runMatchClock({ simulator, hub }); // one instance bowls, even while a deploy overlaps old and new
+const clock = config.runSimulator ? runMatchClock({ simulator, hub }) : null; // one instance bowls, even while a deploy overlaps old and new
 
 const server = http.createServer(createApp({ simulator, hub, llm, push }));
 hub.attach(server);
 server.listen(config.port, () => console.log(`Krikbuzz Live on :${config.port}`));
+
+// Render sends SIGTERM before replacing this instance: hand over the match clock, send fans to the
+// other instance, then exit.
+let shuttingDown = false;
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`${signal}: handing over the match clock and closing sockets`);
+    await clock?.release().catch((err) => console.error('clock release failed:', err.message));
+    hub.drain();
+    server.close();
+    setTimeout(() => process.exit(0), 1000).unref(); // let the close frames go out
+  });
+}

@@ -40,10 +40,11 @@ export function useMatch() {
       else if (msg.type === 'ball' || msg.type === 'commentary' || msg.type === 'summary') soon();
       else setEvents((prev) => [...prev.slice(-49), msg]);
     };
-    socket.onclose = () => {
+    socket.onclose = (e) => {
       if (closed.current) return;
       setStatus('reconnecting');
-      const wait = Math.min(1000 * 2 ** timers.current.attempt++, 8000);
+      // 1012: the server is restarting and another one is ready; the random part spreads fans over a second.
+      const wait = e.code === 1012 ? 250 + Math.floor(Math.random() * 750) : Math.min(1000 * 2 ** timers.current.attempt++, 8000);
       timers.current.retry = setTimeout(async () => {
         try { await load(); } catch { /* still offline, try again next time */ }
         connect();

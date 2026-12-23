@@ -3,6 +3,9 @@ import { api } from '../lib/api.js';
 import { deriveMatch } from '@shared/score.js';
 
 const MATCH_ID = 'demo';
+// 1012: the server is restarting and another one is ready, so come back almost at once. The random part
+// spreads thousands of fans over a second instead of all reconnecting in the same instant.
+const reconnectDelay = (code, attempt) => (code === 1012 ? 250 + Math.floor(Math.random() * 750) : Math.min(1000 * 2 ** attempt, 8000));
 const wsUrl = (since) => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?matchId=${MATCH_ID}&since=${since}`;
 
 // Loads the scorecard once, then keeps it live over a WebSocket.
@@ -56,10 +59,10 @@ export function useMatch() {
       else if (msg.type === 'resync') { needSnapshot.current = true; ws.close(); }
       else setEvents((prev) => [...prev.slice(-99), msg]);
     };
-    ws.onclose = async () => {
+    ws.onclose = async (e) => {
       if (closed.current) return;
       setStatus('reconnecting');
-      const wait = Math.min(1000 * 2 ** retry.current.attempt++, 8000);
+      const wait = reconnectDelay(e.code, retry.current.attempt++);
       retry.current.timer = setTimeout(async () => {
         // Normally the server replays what we missed (we send our last seq). Only a gap or "resync" needs a fresh snapshot.
         if (needSnapshot.current) {
