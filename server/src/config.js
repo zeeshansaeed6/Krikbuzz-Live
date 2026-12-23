@@ -20,6 +20,9 @@ export const config = {
   // Ask, moderation and summaries use GEMINI_MODEL; commentary has its own model and its own limits.
   llmDailyBudget: Number(process.env.LLM_DAILY_BUDGET) || 500,
   llmPerMinute: Number(process.env.LLM_PER_MIN) || 12,
+  // Innings summaries share the Ask model but have their own cap, so Ask and moderation always keep at least 300 calls a day.
+  // Never more than the Ask budget minus 300, whatever SUMMARY_LLM_DAILY_BUDGET says (default: exactly that, 200).
+  summaryDailyBudget: Math.max(0, Math.min(Number(process.env.SUMMARY_LLM_DAILY_BUDGET) || Infinity, (Number(process.env.LLM_DAILY_BUDGET) || 500) - 300)),
   commentaryModel: process.env.GEMINI_COMMENTARY_MODEL || 'gemini-3.1-flash-lite',
   commentaryDailyBudget: Number(process.env.COMMENTARY_LLM_DAILY_BUDGET) || 500,
   commentaryPerMinute: Number(process.env.COMMENTARY_LLM_PER_MIN) || 12,

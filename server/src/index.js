@@ -20,10 +20,12 @@ const simulator = createSimulator({ intervalMs: config.ballIntervalMs, oversPerI
 await simulator.init();
 
 const llm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.geminiModel }), { perDay: config.llmDailyBudget, perMinute: config.llmPerMinute });
+// Summary calls go through both wrappers: they count against their own cap and the Ask model's day.
+const summaryLlm = withBudget(llm, { perDay: config.summaryDailyBudget, perMinute: config.llmPerMinute });
 const commentaryLlm = withBudget(createGemini({ apiKey: config.geminiKey, model: config.commentaryModel }), { perDay: config.commentaryDailyBudget, perMinute: config.commentaryPerMinute });
 const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
-wireBallEvents({ simulator, hub, llm, commentaryLlm, push, timingLog: config.ballTimingLog ? console.log : null });
+wireBallEvents({ simulator, hub, llm, commentaryLlm, summaryLlm, push, timingLog: config.ballTimingLog ? console.log : null });
 await scorePending('demo'); // catch up on any over that finished while the server was down
 const clock = config.runSimulator ? runMatchClock({ simulator, hub }) : null; // one instance bowls, even while a deploy overlaps old and new
 
