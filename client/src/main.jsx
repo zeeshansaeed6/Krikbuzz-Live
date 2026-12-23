@@ -5,12 +5,16 @@ import { App } from './App.jsx';
 import { AuthProvider } from './hooks/useAuth.jsx';
 
 const Showcase = lazy(() => import('./showcase/Showcase.jsx').then((m) => ({ default: m.Showcase })));
-const showcase = location.pathname.replace(/\/$/, '') === '/showcase';
+const page = location.pathname.replace(/\/$/, '');
+const showcase = page === '/showcase';
+const ResetPassword = lazy(() => import('./components/ResetPassword.jsx').then((m) => ({ default: m.ResetPassword })));
 
 createRoot(document.getElementById('root')).render(
   showcase
     ? <Suspense fallback={null}><Showcase /></Suspense>
-    : <AuthProvider><App /></AuthProvider>
+    : page === '/reset-password'
+      ? <Suspense fallback={null}><ResetPassword /></Suspense>
+      : <AuthProvider><App /></AuthProvider>
 );
 
 // Offline scorecard and wicket alerts need the service worker. Skipped in dev so it never serves stale files.

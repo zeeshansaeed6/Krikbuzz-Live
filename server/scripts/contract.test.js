@@ -151,6 +151,15 @@ test('ask: answers from stored data and refuses what it cannot know', async () =
   assert.ok(!/\d/.test(refused.body.answer), 'a refusal must not contain made-up numbers: ' + refused.body.answer);
 });
 
+test('forgot password: an unknown email gets the same generic answer, and a made-up reset token is refused', async () => {
+  const r = await call('POST', '/api/auth/forgot-password', { email: `nobody-${run}@example.com` }); // no account, so nothing is written or sent
+  assert.equal(r.status, 202);
+  assert.match(r.body.message, /If an account exists/);
+  assert.equal((await call('POST', '/api/auth/forgot-password', { email: 'not-an-email' })).status, 400);
+  const bad = await call('POST', '/api/auth/reset-password', { token: 'x'.repeat(43), password: 'long-enough-1' });
+  assert.equal(bad.status, 400);
+});
+
 test('simulate is admin only', async () => {
   assert.equal((await call('POST', '/api/matches/demo/simulate')).status, 401);
   if (fan) assert.equal((await call('POST', '/api/matches/demo/simulate', null, fan.token)).status, 403);

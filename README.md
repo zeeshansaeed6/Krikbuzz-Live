@@ -31,6 +31,7 @@ For client development run `npm --prefix server run dev` and `npm --prefix clien
 | `SUMMARY_LLM_DAILY_BUDGET` | Innings summaries share the Ask model but have their own daily cap (default 200), never more than `LLM_DAILY_BUDGET` minus 300, so Ask and moderation always keep at least 300 calls. A summary is written by the LLM only if a fan is connected when the innings ends; a 503 from Gemini is retried once; otherwise the template is used |
 | `COMMENTARY_LLM_DAILY_BUDGET`, `COMMENTARY_LLM_PER_MIN` | The same for the commentary model (defaults 500 and 12). 500 calls is 500 overs, about 2 hours of watched play a day. Each model has its own limits, so when one is used up, or pauses for 30 minutes after a 429 from Google, the other keeps working. Without the LLM, commentary keeps its template lines and Ask uses its keyword parser |
 | `BALL_INTERVAL_MS`, `OVERS_PER_INNINGS` | Speed and length of the demo match |
+| `APP_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_DAILY_CAP` | Forgot password. Reset emails go through Resend from `MAIL_FROM` (a sender on a domain verified in Resend). Links are built from `APP_URL`, never from the request's Host header. `MAIL_DAILY_CAP` (default 80, at most 99) keeps sending below Resend's free 100 a day. Without the key, sender or URL no email is sent |
 
 ## Tests
 
@@ -51,6 +52,8 @@ Auth is `Authorization: Bearer <token>`.
 | `GET /api/health` | `{ "status": "ok" }` |
 | `POST /api/auth/signup` `{email,password,name}` | Always creates a `fan`. Returns `{token,user}` |
 | `POST /api/auth/login` `{email,password}` | Returns `{token,user}` |
+| `POST /api/auth/forgot-password` `{email}` | Always `202` with the same message, whether or not the account exists; the email is sent in the background. 429 over 5 requests per 15 minutes per client or 3 per hour per email |
+| `POST /api/auth/reset-password` `{token,password}` | Sets a new password (same rules as signup). The token works once, expires after 15 minutes, and only its SHA-256 is stored. Every login token issued before the reset stops working; other accounts stay logged in. 400 for a wrong, used or expired token |
 | `GET /api/matches` | List of matches |
 | `GET /api/matches/:id/balls?since=<seq>` | Every ball after `seq`, oldest first, in one response (no paging). Streamed from a database cursor, so `since=0` on a long history is large (about 12 MB for 31,000 balls). Clients should pass their last `seq`; ours never ask for the whole history |
 | `GET /api/matches/:id/scorecard` | Snapshot: the current match run's balls plus derived scorecard |

@@ -10,10 +10,14 @@ import { matchesRouter } from './routes/matches.js';
 import { createVoice } from './services/voice.js';
 import { voiceRouter } from './routes/voice.js';
 import { originGuard, securityHeaders } from './middleware/security.js';
+import { createMailer } from './services/mailer.js';
+import { config } from './config.js';
 
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
-export function createApp({ simulator, hub, llm, chatLimit, askLimit, authLimit, push = createPush(), voice = createVoice(), voiceLimit }) {
+const defaultMailer = () => createMailer({ apiKey: config.resendApiKey, from: config.mailFrom, dailyCap: config.mailDailyCap });
+
+export function createApp({ simulator, hub, llm, chatLimit, askLimit, authLimit, push = createPush(), voice = createVoice(), voiceLimit, mailer = defaultMailer(), appUrl = config.appUrl, resetLimits }) {
   const app = express();
   app.set('trust proxy', 1); // Render's router. Rate limits use clientIp(), not req.ip, because Cloudflare sits in front of it
   app.use(securityHeaders(clientDist));
@@ -22,7 +26,7 @@ export function createApp({ simulator, hub, llm, chatLimit, askLimit, authLimit,
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   // Lets a load-testing client work out its clock offset from the server's.
   app.get('/api/time', (_req, res) => res.json({ now: Date.now() }));
-  app.use('/api/auth', authRouter({ rateLimit: authLimit }));
+  app.use('/api/auth', authRouter({ rateLimit: authLimit, mailer, appUrl, resetLimits }));
   app.use('/api/push', pushRouter({ push }));
   app.use('/api/voice', voiceRouter({ voice, rateLimit: voiceLimit }));
   app.use('/api/matches', matchesRouter({ simulator, hub, moderate: createModerator({ llm }), chatLimit, llm, askLimit }));
