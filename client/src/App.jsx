@@ -50,13 +50,14 @@ export function App() {
               <circle cx="16" cy="16" r="14" fill="var(--color-leather)" />
               <path d="M6 9c5 3 5 11 0 14M26 9c-5 3-5 11 0 14" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.2 2.4" />
             </svg>
-            <span><GravityText text="Krikbuzz" /> <GravityText text="Live" className="font-semibold text-field" /></span>
+            {/* Below 360px only "Krikbuzz" is shown; "Live" stays readable to screen readers. */}
+            <span><GravityText text="Krikbuzz" /> <GravityText text="Live" className="font-semibold text-field max-[359px]:sr-only" /></span>
           </h1>
-          <div className="flex items-start gap-3 whitespace-nowrap pt-3 text-[14px] text-ink-2">
+          <div className="flex items-start gap-2 whitespace-nowrap pt-3 text-[14px] text-ink-2 min-[360px]:gap-3">
             <AlertsToggle />
             <ThemeToggle />
             {!user && (
-              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-2.5 text-[14px] font-semibold text-on-field hover:bg-field-deep min-[360px]:px-3 min-[400px]:px-4">Log in</button>
+              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-2 text-[14px] font-semibold text-on-field hover:bg-field-deep min-[360px]:px-3 min-[400px]:px-4">Log in</button>
             )}
             {user && (
               <p className="flex items-center gap-3 pt-1">

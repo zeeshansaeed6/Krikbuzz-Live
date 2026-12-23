@@ -41,7 +41,9 @@ export function AlertsToggle() {
     <div className="text-right">
       <button onClick={toggle} aria-pressed={on}
         className={`h-8 rounded-md border px-2 text-[13px] font-medium min-[360px]:px-2.5 ${on ? 'border-field bg-field-tint text-field' : 'border-rule-strong text-ink-2 hover:border-field'}`}>
-        <span className="sm:hidden">{on ? 'Alerts on' : 'Alerts'}</span><span className="hidden sm:inline">{on ? 'Wicket alerts on' : 'Wicket alerts'}</span>
+        {/* Below 360px a bell stands in for the word, which stays readable to screen readers. */}
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] min-[360px]:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+        <span className="max-[359px]:sr-only sm:hidden">{on ? 'Alerts on' : 'Alerts'}</span><span className="hidden sm:inline">{on ? 'Wicket alerts on' : 'Wicket alerts'}</span>
       </button>
       {error && <p role="alert" className="mt-1 text-[12px] text-leather-ink">{error}</p>}
     </div>
