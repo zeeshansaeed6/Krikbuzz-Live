@@ -25,6 +25,7 @@ Dead connections (a phone that lost signal without closing the socket) are found
 - At the end of each over, if at least one fan is connected, one LLM call gets that over's balls as JSON and must reply with a JSON array, one line per ball. One call per over (about 240 an hour of watched play) fits the free tier; one per ball (1,440 an hour) would not.
 - Each line is checked against its own ball before use: every number in it (digits or words like "four", "century") must be one of the numbers in that ball's data. A line with an invented number, more than one line, or more than 200 characters is dropped and that ball keeps its template line. Bad JSON, the wrong number of lines, a timeout (8 s) or a 429 leave the whole over on template lines.
 - Lines that pass replace the template lines through a `commentary` message, a few seconds after the over ends.
+- Innings summaries follow the same rules: built only from facts computed from the stored balls, every number checked, template if anything fails. The LLM writes one only if a fan is connected when the innings ends, a 503 is retried once, and summaries have their own cap of 200 calls a day inside the Ask model's 500, so Ask and moderation always keep at least 300.
 - Commentary runs on its own model (`gemini-3.1-flash-lite`) with its own budget (500 calls a day, 12 a minute). Ask and moderation use another model with a separate budget, so a 429 on one never pauses the other.
 
 **Ask the match** (`services/ask.js`)

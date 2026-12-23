@@ -11,8 +11,8 @@ const MAX_GROUP = 10; // an over full of wides still gets its AI lines in one ca
 
 // Connects the simulator's events to everything that reacts to a ball.
 // Everything after the broadcast runs in the background: a slow job never delays the live feed.
-// `commentaryLlm` writes the per-over commentary; `llm` (Ask's model) writes innings summaries.
-export function wireBallEvents({ simulator, hub, llm, commentaryLlm = llm, push, timingLog = null }) {
+// `commentaryLlm` writes the per-over commentary; `summaryLlm` (Ask's model, with a cap of its own) writes innings summaries.
+export function wireBallEvents({ simulator, hub, llm, commentaryLlm = llm, summaryLlm = llm, push, timingLog = null }) {
   const loopLag = createLoopLag();
   const commentaryJobs = new Set(); // runs beside the chain: a slow LLM must not delay scoring jobs
   const overSoFar = new Map(); // matchId -> [{ ball, saved }] for the over in progress
@@ -72,9 +72,11 @@ export function wireBallEvents({ simulator, hub, llm, commentaryLlm = llm, push,
     }
 
     if (ball.inningsEnd) {
+      // The AI writes the summary only for an audience; with nobody connected the template is used and no call is spent.
+      const writer = hub.clientCount(ball.matchId) > 0 ? summaryLlm : null;
       const job = (async () => {
         const balls = (await Ball.find({ matchId: ball.matchId, loop: ball.loop, innings: ball.innings }).sort({ seq: 1 })).map((b) => b.toObject());
-        const summary = await saveSummary(ball.matchId, ball.loop, ball.innings, await buildSummary(balls, battingTeam(ball.innings).name, { llm }));
+        const summary = await saveSummary(ball.matchId, ball.loop, ball.innings, await buildSummary(balls, battingTeam(ball.innings).name, { llm: writer }));
         hub.broadcast(ball.matchId, { type: 'summary', summary });
       })()
         .catch((err) => console.error('summary failed:', err.message))

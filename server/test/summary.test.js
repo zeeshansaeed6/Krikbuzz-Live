@@ -4,6 +4,7 @@ import { startTestServer } from './helpers.js';
 import { Ball } from '../src/models/Ball.js';
 import { InningsSummary } from '../src/models/InningsSummary.js';
 import { inningsFacts, templateSummary, buildSummary } from '../src/services/summary.js';
+import { withBudget } from '../src/llm/budget.js';
 
 let t, balls;
 let llmReply;
@@ -63,4 +64,34 @@ test('the summary is pushed to connected fans when the innings ends', async () =
   assert.equal(msg.innings, b.innings);
   assert.equal(msg.highlights.length, 3);
   c.ws.close();
+});
+
+test('a 503 from Gemini is retried once; a second 503 or any other error gives the template', async () => {
+  const f = inningsFacts(balls, 'Harbor Hawks');
+  const good = JSON.stringify({ headline: `Harbor Hawks closed on ${f.total}.`, highlights: ['A steady start.', 'The bowlers kept it tight.', 'A late push.'] });
+  const scripted = (...replies) => {
+    const calls = [];
+    return { calls, enabled: true, generate: async () => { const r = replies[calls.push(1) - 1]; if (r instanceof Error) throw r; return r; } };
+  };
+  const once503 = scripted(new Error('LLM HTTP 503'), good);
+  assert.equal((await buildSummary(balls, 'Harbor Hawks', { llm: once503, retryDelayMs: 0 })).source, 'ai');
+  assert.equal(once503.calls.length, 2);
+  const twice503 = scripted(new Error('LLM HTTP 503'), new Error('LLM HTTP 503'));
+  assert.equal((await buildSummary(balls, 'Harbor Hawks', { llm: twice503, retryDelayMs: 0 })).source, 'template');
+  assert.equal(twice503.calls.length, 2);
+  const other = scripted(new Error('LLM HTTP 500'), good);
+  assert.equal((await buildSummary(balls, 'Harbor Hawks', { llm: other, retryDelayMs: 0 })).source, 'template');
+  assert.equal(other.calls.length, 1); // only a 503 is retried
+});
+
+test('summaries have their own cap inside the Ask budget, so Ask keeps the rest', async () => {
+  const inner = { enabled: true, generate: async () => 'ok' };
+  const ask = withBudget(inner, { perDay: 5, perMinute: 100 });
+  const summaries = withBudget(ask, { perDay: 2, perMinute: 100 }); // in production: 500 and 200, leaving Ask 300
+  await summaries.generate({ prompt: 's1' });
+  await summaries.generate({ prompt: 's2' });
+  assert.equal(summaries.enabled, false); // summary cap reached
+  assert.equal(ask.usage().used, 2); // summary calls count against the Ask model's day too
+  for (let i = 0; i < 3; i++) await ask.generate({ prompt: `ask ${i}` }); // Ask still has its 3
+  assert.equal(ask.enabled, false);
 });
