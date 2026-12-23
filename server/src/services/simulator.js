@@ -130,5 +130,8 @@ export function createSimulator({ matchId = MATCH_ID, intervalMs = 2500, oversPe
       clearInterval(timer);
       timer = null;
     },
+    // Forget the match state; the next ball reloads it from the database.
+    reset() { const forget = () => { state = null; }; queue = queue.then(forget, forget); },
+    lastSeq: () => seq,
   };
 }

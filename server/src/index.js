@@ -11,6 +11,7 @@ import { withBudget } from './llm/budget.js';
 import { createGemini } from './llm/gemini.js';
 import { wireBallEvents } from './services/wiring.js';
 import { scorePending } from './services/predictions.js';
+import { runMatchClock } from './services/clock.js';
 
 await connectDb(config.mongoUri);
 await seedAdmin(config);
@@ -23,7 +24,7 @@ const hub = createHub({ bus: await createBus(config.redisUrl) });
 const push = createPush({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject });
 wireBallEvents({ simulator, hub, llm, push, commentaryPerMinute: config.commentaryPerMinute, timingLog: config.ballTimingLog ? console.log : null });
 await scorePending('demo'); // catch up on any over that finished while the server was down
-if (config.runSimulator) simulator.start(); // with several instances, only one runs the match clock
+if (config.runSimulator) runMatchClock({ simulator, hub }); // one instance bowls, even while a deploy overlaps old and new
 
 const server = http.createServer(createApp({ simulator, hub, llm, push }));
 hub.attach(server);

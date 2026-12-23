@@ -87,7 +87,7 @@ The Ask tab has a mic button (browser speech recognition, shown only where suppo
 
 ## Running two instances (Redis)
 
-Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Every outgoing message (balls, commentary, chat, leaderboard) is published to Redis and each instance delivers it to its own sockets, so a fan gets everything whichever instance they are connected to, and reconnect replay works against either instance. If two instances ever bowl at the same moment, the unique `(matchId, seq)` index refuses the second ball and that instance reloads its state and tries again. Without `REDIS_URL` an in-process bus is used.
+Set `REDIS_URL` on every instance and `RUN_SIMULATOR=false` on all but one. Every outgoing message (balls, commentary, chat, leaderboard) is published to Redis and each instance delivers it to its own sockets, so a fan gets everything whichever instance they are connected to, and reconnect replay works against either instance. Only one instance bowls at a time: it holds a lease document in MongoDB and renews it every 2 seconds. A starting instance takes the lease, so during a deploy (old and new instance running side by side) the old one stops bowling within about 2 seconds, then reads new balls from the database every half second and sends them to the fans still connected to it until it shuts down. If the holder stops renewing for 10 seconds, another instance takes over. If a fan's feed ever skips a seq, the hub sends the missing balls from the database before the next live one. As a last guard, the unique `(matchId, seq)` index refuses a second ball with the same seq and that instance reloads its state and tries again. Without `REDIS_URL` an in-process bus is used.
 
 ## Deploy
 
