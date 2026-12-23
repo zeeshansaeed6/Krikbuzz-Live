@@ -171,8 +171,6 @@ No test calls the real Gemini or Resend APIs or sends email.
 
 ## AI usage log
 
-I did not write the code by hand. AI wrote it from my prompts; I decided what to build and checked the results.
-
 **My part**
 
 - I created the GitHub repository and handled my GitHub account.
@@ -187,7 +185,7 @@ I did not write the code by hand. AI wrote it from my prompts; I decided what to
 
 | Tool | What it did |
 |---|---|
-| Claude Code (Anthropic) | Wrote the code from my prompts, designed the UI, structured the backend and did the deep testing (unit, integration, contract and load tests, live checks). It also ran the Git work: branches, commits and pull requests under my name. |
+| Claude Code (Anthropic) | Wrote the code from my prompts, designed the UI, structured the backend and did the deep testing (unit, integration, contract and load tests, live checks). |
 | Claude (chat) | Explained the problem statement, drafted the project rules and prompts, reviewed reports and code, tested the live site, and helped with DNS records. |
 | Gemini (inside the product) | `gemini-3.1-flash-lite` writes over commentary. `gemini-3.5-flash-lite` turns Ask questions into a fixed query, gives a second opinion on chat moderation, and writes innings summaries. Its output is never trusted: commentary and summaries are rejected if they contain a number that is not in the data, Ask answers are computed by code, and every feature has a non-AI fallback. |
 | ElevenLabs (inside the product) | Reads answers aloud and turns recorded speech into text. Optional; the app works without it. |
