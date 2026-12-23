@@ -50,7 +50,7 @@ Auth is `Authorization: Bearer <token>`.
 | `POST /api/auth/signup` `{email,password,name}` | Always creates a `fan`. Returns `{token,user}` |
 | `POST /api/auth/login` `{email,password}` | Returns `{token,user}` |
 | `GET /api/matches` | List of matches |
-| `GET /api/matches/:id/balls?since=<seq>` | Every ball after `seq`, oldest first |
+| `GET /api/matches/:id/balls?since=<seq>` | Every ball after `seq`, oldest first, in one response (no paging). Streamed from a database cursor, so `since=0` on a long history is large (about 12 MB for 31,000 balls). Clients should pass their last `seq`; ours never ask for the whole history |
 | `GET /api/matches/:id/scorecard` | Snapshot: the current match run's balls plus derived scorecard |
 | `POST /api/matches/:id/predictions` `{innings,over,bucket}` | `bucket` is `0-5`, `6-10` or `11+`. 409 if the over has started or you already predicted it |
 | `GET /api/matches/:id/predictions/mine` | The open over and your recent predictions |
