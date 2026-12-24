@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react';
 export function Snow() {
   const ref = useRef(null);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const c = ref.current, g = c.getContext('2d');
     const size = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
     size();
@@ -38,8 +37,7 @@ export function SnowCap() {
   const air = useRef(null);
   useEffect(() => {
     const svg = ref.current, path = svg.firstChild, c = air.current, g = c.getContext('2d');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // then the pile just rests
-    const depth = Array.from({ length: N + 1 }, (_, i) => rest(i) * (still ? 1 : 0.5));
+    const depth = Array.from({ length: N + 1 }, (_, i) => rest(i) * 0.5);
     const size = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
     let ball = null, held = false, last = null, dragged = 0, falling = [], id, then = performance.now();
 
@@ -116,7 +114,7 @@ export function SnowCap() {
     size();
     tick();
     window.addEventListener('resize', size);
-    if (!still) window.addEventListener('pointermove', push);
+    window.addEventListener('pointermove', push);
     return () => { cancelAnimationFrame(id); window.removeEventListener('resize', size); window.removeEventListener('pointermove', push); };
   }, []);
   return (

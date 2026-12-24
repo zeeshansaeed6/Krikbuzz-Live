@@ -36,14 +36,12 @@ export function NewYear({ date }) {
   useEffect(() => {
     if (!first) return undefined;
     try { localStorage.setItem('newyear-seen', date); } catch { /* shown again next time */ }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setPopup(true); return undefined; }
     const show = setTimeout(() => setPopup(true), 1700);
     const hide = setTimeout(() => setPopup(false), 7500);
     return () => { clearTimeout(show); clearTimeout(hide); };
   }, [first, date]);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const c = ref.current, g = c.getContext('2d');
     const size = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
     size();
