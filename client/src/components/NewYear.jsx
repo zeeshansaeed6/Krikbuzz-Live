@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
+import { step } from './Snow.jsx';
 
 const COLORS = ['#e0457b', '#f2a900', '#1f9d6b', '#2f6fdb', '#8b4fd6', '#ef5b2b'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const FAST = 1.2; // confetti and crackers run a little faster than real time
 
 // One burst: an outer ring in one colour and a smaller inner ring in another.
-const burst = (list, x, y, scale) => {
-  const outer = pick(COLORS), inner = pick(COLORS);
-  for (let i = 0; i < 96; i++) {
-    const ring = i < 64, a = (i / (ring ? 64 : 32)) * Math.PI * 2;
+const burst = (list, x, y, scale, count) => {
+  const outer = pick(COLORS), inner = pick(COLORS), outerCount = Math.round(count * 2 / 3);
+  for (let i = 0; i < count; i++) {
+    const ring = i < outerCount, a = (i / (ring ? outerCount : count - outerCount)) * Math.PI * 2;
     const v = (ring ? 4.2 + Math.random() * 1.4 : 2 + Math.random()) * scale;
     list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: ring ? outer : inner, size: scale });
   }
 };
-const paintSparks = (g, list) => {
+// k: frames at 60 per second since the last draw. Speeds are written per frame at 60 per second.
+const paintSparks = (g, list, k) => {
   g.lineCap = 'round';
+  const drag = 0.965 ** k;
   for (const s of list) {
-    s.x += s.vx; s.y += s.vy; s.vx *= 0.965; s.vy = s.vy * 0.965 + 0.045 * s.size; s.life -= 0.011;
+    s.x += s.vx * k; s.y += s.vy * k; s.vx *= drag; s.vy = s.vy * drag + 0.045 * s.size * k; s.life -= 0.011 * k;
     if (s.life < 0.35 && Math.random() < 0.4) continue; // glitter as it dies
     g.globalAlpha = Math.max(0, Math.min(1, s.life * 1.4));
     g.strokeStyle = s.color; g.lineWidth = 3.4 * s.size;
@@ -36,20 +40,20 @@ export function NewYear({ date }) {
   useEffect(() => {
     if (!first) return undefined;
     try { localStorage.setItem('newyear-seen', date); } catch { /* shown again next time */ }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setPopup(true); return undefined; }
     const show = setTimeout(() => setPopup(true), 1700);
     const hide = setTimeout(() => setPopup(false), 7500);
     return () => { clearTimeout(show); clearTimeout(hide); };
   }, [first, date]);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const c = ref.current, g = c.getContext('2d');
     const size = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
     size();
-    const bits = Array.from({ length: 620 }, () => ({ fx: Math.random(), lift: Math.random() * Math.random() * 20, round: Math.random() < 0.3, color: pick(COLORS), turn: Math.random() * 3, fly: null, wait: 0 }));
-    const leaves = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), p: Math.random() * 6, color: pick(COLORS) }));
-    let sparks = [], shots = [], sprays = [], id, last = null, start = 0, fired = 0;
+    // Narrow screens and slow devices get fewer pieces.
+    const lite = window.innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
+    const bits = Array.from({ length: lite ? 320 : 620 }, () => ({ fx: Math.random(), lift: Math.random() * Math.random() * 20, round: Math.random() < 0.3, color: pick(COLORS), turn: Math.random() * 3, fly: null, wait: 0 }));
+    const leaves = Array.from({ length: lite ? 25 : 45 }, () => ({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), p: Math.random() * 6, color: pick(COLORS) }));
+    let sparks = [], shots = [], sprays = [], id, last = null, start = 0, fired = 0, then = null;
 
     const move = (e) => {
       const r = box.current.getBoundingClientRect();
@@ -74,28 +78,31 @@ export function NewYear({ date }) {
     const fire = (t, fromLeft) => {
       const x0 = fromLeft ? 0 : c.width;
       shots.push({ t, x0, y0: c.height, x1: c.width * (fromLeft ? 0.2 + Math.random() * 0.25 : 0.55 + Math.random() * 0.25), y1: c.height * (0.2 + Math.random() * 0.3), color: pick(COLORS) });
-      for (let i = 0; i < 60; i++) sprays.push({ x: x0, y: c.height, vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 11), vy: -(8 + Math.random() * 14), turn: Math.random() * 3, color: pick(COLORS) });
+      for (let i = 0; i < (lite ? 30 : 60); i++) sprays.push({ x: x0, y: c.height, vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 11), vy: -(8 + Math.random() * 14), turn: Math.random() * 3, color: pick(COLORS) });
     };
 
     const draw = (t) => {
       start = start || t;
+      const frames = step(t, then ?? t) * 60 * FAST;
+      then = t;
       g.clearRect(0, 0, c.width, c.height);
-      if (first && fired < 4 && t - start > fired * 420) { fire(t, true); fire(t, false); fired++; }
+      if (first && fired < 4 && t - start > fired * 360) { fire(t, true); fire(t, false); fired++; }
 
       for (const k of shots) {
-        const p = Math.min(1, (t - k.t) / 800), ease = 1 - (1 - p) ** 2;
+        const p = Math.min(1, (t - k.t) / 680), ease = 1 - (1 - p) ** 2;
         const x = k.x0 + (k.x1 - k.x0) * ease, y = k.y0 + (k.y1 - k.y0) * ease - Math.sin(p * Math.PI) * 60;
         g.strokeStyle = k.color; g.lineCap = 'round'; g.lineWidth = 2 + p * 5;
         g.beginPath(); g.moveTo(x, y); g.lineTo(x - (k.x1 - k.x0) * 0.06, y - (k.y1 - k.y0) * 0.06); g.stroke();
-        if (p === 1) { k.done = true; burst(sparks, x, y, 1.5); }
+        if (p === 1) { k.done = true; burst(sparks, x, y, 1.5, lite ? 56 : 96); }
       }
       shots = shots.filter((k) => !k.done);
-      sparks = paintSparks(g, sparks);
-      for (const f of sprays) { f.vy += 0.3; f.vx *= 0.98; f.vy *= 0.99; f.x += f.vx; f.y += f.vy; f.turn += 0.2; leaf(f.x, f.y, f.turn, f.color); }
+      sparks = paintSparks(g, sparks, frames);
+      const drag98 = 0.98 ** frames, drag99 = 0.99 ** frames;
+      for (const f of sprays) { f.vy += 0.3 * frames; f.vx *= drag98; f.vy *= drag99; f.x += f.vx * frames; f.y += f.vy * frames; f.turn += 0.2 * frames; leaf(f.x, f.y, f.turn, f.color); }
       sprays = sprays.filter((f) => f.y < c.height + 20);
 
       for (const f of leaves) {
-        f.y = (f.y + f.v * 0.0009) % 1;
+        f.y = (f.y + f.v * 0.0009 * frames) % 1;
         leaf(f.x * c.width + Math.sin(t / 900 + f.p) * 24, f.y * c.height, t / 600 + f.p, f.color);
       }
 
@@ -105,7 +112,7 @@ export function NewYear({ date }) {
         let x = r.left + b.fx * r.width, y = r.bottom - b.lift;
         if (b.fly) {
           const f = b.fly;
-          f.vy += 0.22; f.vx *= 0.99; f.x += f.vx; f.y += f.vy; b.turn += 0.15;
+          f.vy += 0.22 * frames; f.vx *= drag99; f.x += f.vx * frames; f.y += f.vy * frames; b.turn += 0.15 * frames;
           x = f.x; y = f.y;
           // Gone off the screen: it comes back to the scoreboard a few seconds later.
           if (y > c.height + 10) { b.fly = null; b.wait = t + 2000 + Math.random() * 6000; continue; }
