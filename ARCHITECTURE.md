@@ -8,6 +8,7 @@ How Krikbuzz Live is put together, what it stores, the trade-offs, and what brea
 - [How a ball reaches fans](#how-a-ball-reaches-fans)
 - [Reconnect with since=seq](#reconnect-with-sinceseq)
 - [Data model](#data-model)
+- [Seasonal themes](#seasonal-themes)
 - [Trade-offs](#trade-offs)
 - [What breaks first at 100,000 fans](#what-breaks-first-at-100000-fans)
 
@@ -232,6 +233,27 @@ Notes:
 - `loop` counts the replays of the demo match. Predictions and summaries always carry it, so an old prediction is never scored against a new run of the match.
 - Push subscriptions are not linked to a user: alerts belong to the browser, not the account.
 
+## Seasonal themes
+
+Snow in December and a New Year theme on 1 and 2 January, in the web client only.
+
+| File | Part |
+|---|---|
+| `client/src/App.jsx` | Reads the date, picks the theme, and mounts the effects around the scoreboard |
+| `client/src/components/Snow.jsx` | `Snow`: falling flakes on a full-page canvas. `SnowCap`: the snow pile (an SVG path on top of the scoreboard) and the snowball (its own canvas) |
+| `client/src/components/NewYear.jsx` | Confetti, crackers and the greeting |
+| `client/src/index.css` | `.snowbox` (the box around the scoreboard) and `.snowcap` (the pile's shape and colours) |
+
+**How the date picks the theme.** `readDay` in `App.jsx` uses `?date=YYYY-MM-DD` from the address if it is a valid date, read as local midnight, and otherwise today's date on the visitor's device. Month 12 gives `snow`, 1 or 2 January gives `newyear`, any other day gives nothing. Outside those dates the effect components are not mounted, so no animation runs.
+
+**Midnight.** `App.jsx` reads the date again every 30 seconds. When the day changes, the theme is picked again. `NewYear` is keyed by the day, so it starts fresh and a page left open into 1 January plays the crackers and greeting.
+
+**Once a day.** On 1 January the crackers and greeting play on every load. On 2 January they play once per browser: `NewYear.jsx` stores the date under the `localStorage` key `newyear-seen`. If storage is blocked they play every time.
+
+**Drawing.** Each effect draws on a canvas in a `requestAnimationFrame` loop. Movement follows elapsed time, so the speed is the same on slow and fast devices, and each step is capped at 66 ms so nothing jumps after a hidden tab is shown again. The pile's path is rewritten only when it changes, the snowball canvas is left alone when there is no ball, and screens under 640 px or devices with 4 or fewer CPU cores get fewer confetti pieces and sparks. These two files do not check reduced motion; every other animation does.
+
+**Why the server did not change.** The theme depends only on the visitor's date and is drawn entirely in the browser. There is no API call, no stored data and no setting: the server only serves the built client files, as before. Using the device's date also means each fan gets midnight in their own time zone.
+
 ## Trade-offs
 
 | Choice | Why | What it costs |
@@ -246,6 +268,7 @@ Notes:
 | Rate limits in memory | Simple and fast | Per instance: with N instances a user gets N times the limit |
 | Every logged-in request reads the user's `tokenVersion` | A password reset logs that account out everywhere at once, and nobody else | One extra database read per logged-in request |
 | Reset token after `#` in the link | Browsers never send it to a server, so it cannot appear in request logs | The reset page needs JavaScript to read it |
+| Seasonal theme from the visitor's own date | No server, database or deploy change, and midnight comes in each fan's own time zone | A wrong device clock shows the wrong theme, and anyone can preview a theme with `?date=` |
 | Read-only contract tests by default | Running them against the live site cannot create accounts, predictions or chat | The writing tests need a separate throwaway database |
 
 ## What breaks first at 100,000 fans
