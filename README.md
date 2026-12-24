@@ -69,7 +69,7 @@ The web app changes with the date. The mobile app has no seasonal themes.
 
 | When | What you see |
 |---|---|
-| All of December | Snow falls over the page and a snow pile sits on top of the scoreboard. Drag the mouse along the pile and a snowball forms under the cursor. It grows as you push it and falls off when it reaches either end; the pile then builds up again over a few seconds. |
+| All of December | Snow falls over the page and a snow pile sits on top of the scoreboard. Move the mouse along the pile and a snowball forms under the cursor. It grows as you push it and falls off when it reaches either end; the pile then builds up again over a few seconds. |
 | 1 and 2 January | Confetti rests on top of the scoreboard and more drifts down the page. Moving the mouse through the resting confetti flicks it away; it comes back a few seconds later. On the first view of the day, crackers fire from both bottom corners and a "Happy New Year" greeting with the year appears 1.7 s after the page loads and closes itself at 7.5 s (or with its close button). |
 | Rest of the year | The normal site. |
 
@@ -218,7 +218,7 @@ No test calls the real Gemini or Resend APIs or sends email.
 - **Ask** covers the current run of the demo match only.
 - **Rate limits** are kept in memory per instance, so with N instances a user gets N times the limit.
 - **Accessibility and voice.** Not tested with a real screen reader. The web mic and the mobile mic were not tested with a real voice.
-- **Snowball by touch.** The snowball is made by dragging a mouse along the pile and may not work by touch on phones.
+- **Snowball by touch.** The snowball is made by moving a mouse along the pile and may not work by touch on phones.
 - **Theme preview.** Anyone can preview a seasonal theme with `?date=`. It only changes what that browser shows; nothing is sent to the server.
 
 ## AI usage log

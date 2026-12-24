@@ -111,7 +111,7 @@ The server's own timings for the slow home deliveries showed the balls saved and
 
 **How to demo it** on any day, with a mouse, on a desktop browser. `?date=` changes only the theme, not the match.
 
-1. **Snow:** open https://krikbuzz-live-shkb.onrender.com/?date=2026-12-24. Flakes fall and a pile sits on top of the scoreboard. Drag the mouse along the pile: a snowball forms under the cursor and grows as you push it. Push it to either end and it falls; the pile builds up again over a few seconds.
+1. **Snow:** open https://krikbuzz-live-shkb.onrender.com/?date=2026-12-24. Flakes fall and a pile sits on top of the scoreboard. Move the mouse along the pile: a snowball forms under the cursor and grows as you push it. Push it to either end and it falls; the pile builds up again over a few seconds.
 2. **New Year:** open `?date=2027-01-01`. Crackers fire from both bottom corners, the "Happy New Year 2027" greeting appears and closes itself after a few seconds, and confetti rests on the scoreboard. Move the mouse through the confetti to flick it away. Reload: on 1 January it all plays again.
 3. **Once a day:** open `?date=2027-01-02`, then reload. The crackers and greeting play only the first time in that browser; the confetti stays.
 4. **Rest of the year:** open `?date=2027-03-01` for the normal site.
