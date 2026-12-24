@@ -107,3 +107,11 @@ p { text-wrap: pretty; }
   .odo-col { transition: none; }
   .check-circle, .check-tick { animation: none; stroke-dashoffset: 0; }
 }
+
+/* December: snow resting on the scoreboard. */
+.snowbox { position: relative; border-radius: 14px; background: var(--color-paper); border: 1px solid var(--color-rule); }
+.snowbox > section { border: 0; }
+.snowcap { position: absolute; left: -4px; right: -4px; top: -12px; width: calc(100% + 8px); height: 28px; fill: #fff; filter: drop-shadow(0 2px 1px rgb(60 90 130 / 0.35)); pointer-events: none; z-index: 1; }
+html[data-theme='dark'] .snowcap { fill: #e9eef5; }
+html:not([data-theme='dark']) .snowcap { fill: #dbe9f8; stroke: #8fb0d6; stroke-width: 1.2; }
+html:not([data-theme='dark']) .snowcap path { vector-effect: non-scaling-stroke; }
