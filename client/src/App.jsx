@@ -41,9 +41,6 @@ export function App() {
   const date = new Date(day);
   // Snow all December, New Year on 1 and 2 January, nothing the rest of the year.
   const season = date.getMonth() === 11 ? 'snow' : date.getMonth() === 0 && date.getDate() <= 2 ? 'newyear' : null;
-  // Seasonal effects are on by default. localStorage can throw (private mode, blocked storage), so it is optional.
-  const [snow, setSnow] = useState(() => { try { return localStorage.getItem('snow') !== 'off'; } catch { return true; } });
-  const toggleSnow = () => setSnow((on) => { try { localStorage.setItem('snow', on ? 'off' : 'on'); } catch { /* not remembered */ } return !on; });
   // On a phone the other tabs hide the scoreboard, so start each one at the top.
   const firstTab = useRef(true);
   useEffect(() => {
@@ -65,24 +62,18 @@ export function App() {
 
       <header className="border-b border-rule bg-paper">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-3 min-[360px]:px-4">
-          <h1 className="flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[16px] font-bold leading-none tracking-[-0.01em] min-[360px]:text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
+          <h1 className="flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[18px] font-bold leading-none tracking-[-0.01em] min-[360px]:text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
             <svg viewBox="0 0 32 32" className="h-5 w-5 min-[360px]:h-6 min-[360px]:w-6 min-[400px]:h-7 min-[400px]:w-7" aria-hidden="true">
               <circle cx="16" cy="16" r="14" fill="var(--color-leather)" />
               <path d="M6 9c5 3 5 11 0 14M26 9c-5 3-5 11 0 14" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2.2 2.4" />
             </svg>
             <span><GravityText text="Krikbuzz" /> <GravityText text="Live" className="font-semibold text-field" /></span>
           </h1>
-          <div className="flex items-start gap-3 whitespace-nowrap pt-3 text-[14px] text-ink-2 max-[399px]:gap-1.5">
+          <div className="flex items-start gap-3 whitespace-nowrap pt-3 text-[14px] text-ink-2">
             <AlertsToggle />
-            {season && <button onClick={toggleSnow} aria-pressed={snow} aria-label={snow ? 'Turn seasonal effects off' : 'Turn seasonal effects on'}
-              className={`grid h-9 w-9 place-items-center rounded-md hover:bg-field-tint max-[399px]:w-8 ${snow ? 'text-field' : 'text-ink-3'}`}>
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <path d="M12 2v20M4 7l16 10M4 17L20 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />
-              </svg>
-            </button>}
             <ThemeToggle />
             {!user && (
-              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-2 text-[14px] font-semibold text-on-field hover:bg-field-deep min-[360px]:px-3 min-[400px]:px-4">Log in</button>
+              <button onClick={() => setLoginOpen(true)} className="h-9 rounded-md bg-field px-2.5 text-[14px] font-semibold text-on-field hover:bg-field-deep min-[360px]:px-3 min-[400px]:px-4">Log in</button>
             )}
             {user && (
               <p className="flex items-center gap-3 pt-1">
@@ -96,8 +87,8 @@ export function App() {
 
       <div className={`mx-auto mt-6 max-w-7xl px-4 ${tab === 'live' ? '' : 'hidden lg:block'}`}>
         <div className="snowbox">
-        {snow && season === 'snow' && <SnowCap />}
-        {snow && season === 'newyear' && <NewYear key={day} date={day} />}
+        {season === 'snow' && <SnowCap />}
+        {season === 'newyear' && <NewYear key={day} date={day} />}
         {loading ? <MatchHeroSkeleton /> : match && info && <MatchHero info={info} match={match} user={user} onLogin={() => setLoginOpen(true)} />}
         </div>
       </div>
@@ -126,7 +117,7 @@ export function App() {
           {panelTab === 'ask' && <AskTab />}
         </aside>
       </div>
-      {snow && season === 'snow' && <Snow />}
+      {season === 'snow' && <Snow />}
       <BottomNav tab={tab} onChange={setTab} />
     </div>
   );
