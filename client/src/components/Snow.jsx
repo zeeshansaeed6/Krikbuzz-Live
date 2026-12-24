@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 
+// Seconds since the last frame. Capped so a tab that was hidden does not jump ahead when shown again.
+export const step = (t, then) => Math.min(Math.max(t - then, 0), 66) / 1000;
+
 export function Snow() {
   const ref = useRef(null);
   useEffect(() => {
@@ -8,16 +11,21 @@ export function Snow() {
     size();
     window.addEventListener('resize', size);
     const flakes = Array.from({ length: Math.min(90, Math.round(window.innerWidth / 14)) }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, p: Math.random() * 6 }));
-    let id;
+    let id, then = null;
     const draw = (t) => {
+      const dt = step(t, then ?? t);
+      then = t;
       g.clearRect(0, 0, c.width, c.height);
       g.fillStyle = document.documentElement.dataset.theme === 'dark' ? 'rgba(255,255,255,.75)' : 'rgba(84,128,184,.75)';
+      // All flakes are one colour, so they go in one path and one fill.
+      g.beginPath();
       for (const f of flakes) {
-        f.y = (f.y + f.r * 0.00035) % 1;
-        g.beginPath();
-        g.arc(f.x * c.width + Math.sin(t / 1400 + f.p) * 14, f.y * c.height, f.r, 0, 7);
-        g.fill();
+        f.y = (f.y + f.r * 0.036 * dt) % 1;
+        const x = f.x * c.width + Math.sin(t / 1400 + f.p) * 14, y = f.y * c.height;
+        g.moveTo(x + f.r, y);
+        g.arc(x, y, f.r, 0, 7);
       }
+      g.fill();
       id = requestAnimationFrame(draw);
     };
     id = requestAnimationFrame(draw);
@@ -39,13 +47,14 @@ export function SnowCap() {
     const svg = ref.current, path = svg.firstChild, c = air.current, g = c.getContext('2d');
     const depth = Array.from({ length: N + 1 }, (_, i) => rest(i) * 0.5);
     const size = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
-    let ball = null, held = false, last = null, dragged = 0, falling = [], id, then = performance.now();
+    let ball = null, held = false, last = null, dragged = 0, falling = [], id, then = performance.now(), changed = true, drawn = false, shown = '';
 
     // Clears the snow under column "at".
     const scoop = (at, reach) => {
       for (let i = Math.max(0, Math.floor(at - reach)); i <= Math.min(N, Math.ceil(at + reach)); i++) {
         depth[i] = Math.min(depth[i], 1.5);
       }
+      changed = true;
     };
     const drop = (r, dir) => {
       falling.push({ x: r.left + ball.x, y: r.top + window.scrollY + 16 - ball.r, r: ball.r, turn: ball.turn, dir, vy: 0 });
@@ -92,22 +101,35 @@ export function SnowCap() {
       g.restore();
     };
 
-    const tick = () => {
-      const r = svg.getBoundingClientRect();
-      g.clearRect(0, 0, c.width, c.height);
-      if (ball) paint(r.left + ball.x, r.top + 16 - ball.r, ball.r, ball.turn);
-      for (const b of falling) {
-        b.vy += 0.35;
-        b.y += b.vy;
-        b.x += b.dir * 2.2;
-        b.turn += b.dir * 0.12;
-        paint(b.x, b.y - window.scrollY, b.r, b.turn);
+    const tick = (t = performance.now()) => {
+      const dt = step(t, then), k = dt * 60; // k: frames at 60 per second, which the ball speeds below are written in
+      then = t;
+      // The canvas is cleared once after the last ball leaves, then left alone until a new ball forms.
+      if (ball || falling.length || drawn) {
+        g.clearRect(0, 0, c.width, c.height);
+        if (ball) {
+          const r = svg.getBoundingClientRect();
+          paint(r.left + ball.x, r.top + 16 - ball.r, ball.r, ball.turn);
+        }
+        for (const b of falling) {
+          b.vy += 0.35 * k;
+          b.y += b.vy * k;
+          b.x += b.dir * 2.2 * k;
+          b.turn += b.dir * 0.12 * k;
+          paint(b.x, b.y - window.scrollY, b.r, b.turn);
+        }
+        falling = falling.filter((b) => b.y - window.scrollY < window.innerHeight + b.r);
+        drawn = Boolean(ball || falling.length);
       }
-      falling = falling.filter((b) => b.y - window.scrollY < window.innerHeight + b.r);
-      const now = performance.now(), back = ((now - then) / 1000) * 1.6; // about 8 s to full, at any frame rate
-      then = now;
-      depth.forEach((d, i) => { if (d < rest(i)) depth[i] = Math.min(rest(i), d + back); });
-      path.setAttribute('d', `M0 28${depth.map((d, i) => `L${(i * 1200) / N} ${(24 - d).toFixed(1)}`).join('')}L1200 28Z`);
+      const back = dt * 1.6; // about 8 s to full
+      depth.forEach((d, i) => { if (d < rest(i)) { depth[i] = Math.min(rest(i), d + back); changed = true; } });
+      if (changed) {
+        // Rounded to 0.1, so a slow regrowth often draws the same path: skip the repaint then.
+        const d = `M0 28${depth.map((v, i) => `L${(i * 1200) / N} ${(24 - v).toFixed(1)}`).join('')}L1200 28Z`;
+        if (d !== shown) path.setAttribute('d', d);
+        shown = d;
+        changed = false;
+      }
       id = requestAnimationFrame(tick);
     };
 
