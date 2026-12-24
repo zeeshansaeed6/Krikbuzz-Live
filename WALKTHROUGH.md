@@ -10,7 +10,8 @@ Answers to the three walkthrough questions, then the other decisions worth expla
 4. [Password reset](#password-reset)
 5. [Deploys and the match clock](#deploys-and-the-match-clock)
 6. [Load test on the live site](#load-test-on-the-live-site)
-7. [Other decisions](#other-decisions)
+7. [Seasonal themes](#seasonal-themes)
+8. [Other decisions](#other-decisions)
 
 ## 1. How does a reconnecting fan get the balls they missed?
 
@@ -103,6 +104,20 @@ Code: `server/src/routes/auth.js`, `services/mailer.js`, `client/src/components/
 | A home connection in India, 1 run | 0 | 0 | 76 of 1,100 | 4.4 s |
 
 The server's own timings for the slow home deliveries showed the balls saved and sent on time, so the delay was probably on the home network or its path to the site. That is not proven, and the cloud test ran from Texas, not India. About 240 ms of every delivery is the database save, because Render and Atlas are in different regions.
+
+## Seasonal themes
+
+**Short version.** The web app shows snow all December and a New Year theme on 1 and 2 January, chosen from the visitor's own date in the browser. The server did not change. Details: [ARCHITECTURE.md, Seasonal themes](ARCHITECTURE.md#seasonal-themes).
+
+**How to demo it** on any day, with a mouse, on a desktop browser. `?date=` changes only the theme, not the match.
+
+1. **Snow:** open https://krikbuzz-live-shkb.onrender.com/?date=2026-12-24. Flakes fall and a pile sits on top of the scoreboard. Move the mouse along the pile: a snowball forms under the cursor and grows as you push it. Push it to either end and it falls; the pile builds up again over a few seconds.
+2. **New Year:** open `?date=2027-01-01`. Crackers fire from both bottom corners, the "Happy New Year 2027" greeting appears and closes itself after a few seconds, and confetti rests on the scoreboard. Move the mouse through the confetti to flick it away. Reload: on 1 January it all plays again.
+3. **Once a day:** open `?date=2027-01-02`, then reload. The crackers and greeting play only the first time in that browser; the confetti stays.
+4. **Rest of the year:** open `?date=2027-03-01` for the normal site.
+5. **Reduced motion:** turn on reduced motion on the device and reload. The seasonal effects still run; the site's other animations stop. The settings are listed in the [README](README.md#animations).
+
+On a phone the scoreboard, and so the pile and the confetti on it, shows on the Live tab; the snowball may not work by touch.
 
 ## Other decisions
 

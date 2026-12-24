@@ -2,7 +2,15 @@
 
 A live cricket match centre: a ball-by-ball scoreboard that reaches every fan within a second, over predictions with a leaderboard, fan chat, and an "Ask the match" assistant that only answers from stored data.
 
-**Live:** https://krikbuzz-live-shkb.onrender.com
+| | |
+|---|---|
+| **Live site** | https://krikbuzz-live-shkb.onrender.com |
+| **Demo login (fan)** | `demo.fan@example.com` / `demo@123` |
+| **Features** | [Feature status](#feature-status), checked item by item |
+| **Run it** | [Run it locally](#run-it-locally): Node 22, four commands |
+| **Tests** | [Tests](#tests): 148 server tests, contract tests and a 50-client load test |
+| **Known limits** | [Known limits](#known-limits) |
+| **Design** | [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams, data model, trade-offs), [WALKTHROUGH.md](WALKTHROUGH.md) (the three walkthrough questions) |
 
 ![Node 22](https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -16,19 +24,20 @@ A live cricket match centre: a ball-by-ball scoreboard that reaches every fan wi
 |---|---|---|---|
 | <img src="docs/images/desktop-live.png" alt="Desktop: scoreboard, chase bar, run progress chart and the predict panel" width="420"> | <img src="docs/images/mobile-live.png" alt="Mobile: scoreboard and the current over" width="160"> | <img src="docs/images/mobile-predict.png" alt="Mobile: three run buckets for the next over, your predictions and the leaderboard" width="160"> | <img src="docs/images/mobile-ask.png" alt="Mobile: an answer from match data and a refusal" width="160"> |
 
-Screenshots of the live site, taken on 2026-12-23 in a fresh browser.
-
-**Test login (fan):** `demo.fan@example.com` / `demo@123`
+Screenshots of the live site, taken on 2026-12-23 in a fresh browser, before the [seasonal themes](#seasonal-themes) were added.
 
 ## Contents
 
 - [Feature status](#feature-status)
+- [Seasonal themes](#seasonal-themes)
+- [Animations](#animations)
 - [Run it locally](#run-it-locally)
 - [Environment variables](#environment-variables)
 - [API](#api)
 - [WebSocket](#websocket)
 - [Tests](#tests)
 - [Deployment](#deployment)
+- [Known limits](#known-limits)
 - [AI usage log](#ai-usage-log)
 - More: [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams, data model, trade-offs) and [WALKTHROUGH.md](WALKTHROUGH.md) (the three walkthrough questions)
 
@@ -52,6 +61,35 @@ Status is what was checked, not what the code is meant to do. "Untested" means n
 | Bonus | Offline scorecard (PWA) | Done | Installable PWA. Checked on live: after one visit, reloading with the network cut shows the last score with "You are offline". |
 | Bonus | Voice "Ask the match" | Partial | Answers can be read aloud (ElevenLabs), and the server's speech-to-text endpoint was checked on live with recorded audio. The web mic (browser speech recognition) and the mobile mic in Expo Go were not tested with a real voice by me. |
 | Extra | Mobile app | Done | `mobile/` is an Expo app (Live, Predict, Chat, Ask). Tested by the owner. |
+| Extra | Seasonal themes (web) | Done | Snow in December, New Year on 1 and 2 January; see [Seasonal themes](#seasonal-themes). Checked on the live site in a headless browser: snow on 2026-12-24, New Year with `?date=2027-01-01`, both also with reduced motion on. Not tested on a real phone. |
+
+## Seasonal themes
+
+The web app changes with the date. The mobile app has no seasonal themes.
+
+| When | What you see |
+|---|---|
+| All of December | Snow falls over the page and a snow pile sits on top of the scoreboard. Move the mouse along the pile and a snowball forms under the cursor. It grows as you push it and falls off when it reaches either end; the pile then builds up again over a few seconds. |
+| 1 and 2 January | Confetti rests on top of the scoreboard and more drifts down the page. Moving the mouse through the resting confetti flicks it away; it comes back a few seconds later. On the first view of the day, crackers fire from both bottom corners and a "Happy New Year" greeting with the year appears 1.7 s after the page loads and closes itself at 7.5 s (or with its close button). |
+| Rest of the year | The normal site. |
+
+When the crackers and greeting repeat:
+
+- **1 January:** on every page load.
+- **2 January:** once per browser. The date is saved in `localStorage`, so they play again only if that storage is cleared. If the browser blocks storage (some private modes), they play on every load.
+- A page left open across midnight into 1 January switches theme within 30 seconds and plays them then.
+
+The date comes from the visitor's device, so each fan gets midnight in their own time zone. To preview a theme, add `?date=YYYY-MM-DD` to the address, for example https://krikbuzz-live-shkb.onrender.com/?date=2027-01-01. A date that cannot be read is ignored. How it works: [ARCHITECTURE.md, Seasonal themes](ARCHITECTURE.md#seasonal-themes).
+
+## Animations
+
+The seasonal effects run even when the device asks for reduced motion. Every other animation on the site, such as the rolling score digits, the text effects and the theme switch, is skipped or turned off by that setting.
+
+To see all of them, turn animations on and refresh the page:
+
+- **Windows 11:** Settings > Accessibility > Visual effects > Animation effects
+- **Windows 10:** Settings > Ease of Access > Display > Show animations in Windows
+- **Mac:** System Settings > Accessibility, then turn off Reduce motion
 
 ## Run it locally
 
@@ -169,6 +207,19 @@ No test calls the real Gemini or Resend APIs or sends email.
 - Secrets are set in the Render dashboard, never in the repo. `render.yaml` lists every key.
 - Render and Atlas (Mumbai) are in different regions, which adds about 240 ms to each ball save.
 - A deploy runs the old and new server side by side; a lease in MongoDB lets only one bowl, which pauses the match for about 5 s.
+
+## Known limits
+
+- **One instance live.** The live site runs one server without Redis. Two instances with Redis were tested only on a local machine.
+- **Deploy pause.** A deploy pauses the match for about 5 s while the new server takes the match clock.
+- **Database distance.** Render and Atlas (Mumbai) are in different regions, which adds about 240 ms to each ball save.
+- **Scale.** Not load tested beyond 50 clients. [ARCHITECTURE.md](ARCHITECTURE.md#what-breaks-first-at-100000-fans) lists what breaks first at 100,000 fans.
+- **AI only when watched.** AI commentary and AI summaries are written only while a fan is connected and the daily limit allows; otherwise balls and innings keep their template text.
+- **Ask** covers the current run of the demo match only.
+- **Rate limits** are kept in memory per instance, so with N instances a user gets N times the limit.
+- **Accessibility and voice.** Not tested with a real screen reader. The web mic and the mobile mic were not tested with a real voice.
+- **Snowball by touch.** The snowball is made by moving a mouse along the pile and may not work by touch on phones.
+- **Theme preview.** Anyone can preview a seasonal theme with `?date=`. It only changes what that browser shows; nothing is sent to the server.
 
 ## AI usage log
 
