@@ -5,12 +5,15 @@ A live cricket match centre: a ball-by-ball scoreboard that reaches every fan wi
 | | |
 |---|---|
 | **Live site** | https://krikbuzz-live-shkb.onrender.com |
+| **Demo video** | [Watch on YouTube](https://youtu.be/_ykp9htRsFc) (4 minutes, with voice and captions) |
 | **Demo login (fan)** | `demo.fan@example.com` / `demo@123` |
 | **Features** | [Feature status](#feature-status), checked item by item |
 | **Run it** | [Run it locally](#run-it-locally): Node 22, four commands |
 | **Tests** | [Tests](#tests): 148 server tests, contract tests and a 50-client load test |
 | **Known limits** | [Known limits](#known-limits) |
 | **Design** | [ARCHITECTURE.md](ARCHITECTURE.md) (diagrams, data model, trade-offs), [WALKTHROUGH.md](WALKTHROUGH.md) (the three walkthrough questions) |
+
+<a href="https://youtu.be/_ykp9htRsFc"><img src="https://img.youtube.com/vi/_ykp9htRsFc/maxresdefault.jpg" alt="Watch the Krikbuzz Live demo video on YouTube" width="640"></a>
 
 ![Node 22](https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
